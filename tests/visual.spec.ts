@@ -1,0 +1,68 @@
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const viewports = [
+  [320, 740], [375, 812], [390, 844], [768, 1024], [820, 1180], [1024, 768], [1440, 900], [1920, 1080],
+];
+
+for (const [width, height] of viewports) {
+  test(`primary layouts at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    async function capture(name: string) {
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Basket, \d/ })).toBeVisible();
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all(Array.from(document.images, async (image) => {
+          image.loading = 'eager';
+          return image.decode().catch(() => undefined);
+        }));
+      });
+      const layout = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth,
+        broken: Array.from(document.images).filter((image) => !image.naturalWidth).map((image) => image.src),
+      }));
+      expect(layout.broken, name).toEqual([]);
+      expect(layout.document, name).toBe(layout.viewport);
+      await page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true, animations: 'disabled' });
+    }
+
+    await page.goto('/');
+    await capture('home');
+    const hero = await page.locator('.hero').boundingBox();
+    const heroImage = await page.locator('.hero-image img').boundingBox();
+    const shopLink = await page.locator('.hero').getByRole('link', { name: 'Shop the bakes' }).boundingBox();
+    expect(hero!.y + hero!.height).toBeGreaterThanOrEqual(height - 1);
+    expect(heroImage!.y + heroImage!.height).toBeLessThanOrEqual(height - 20);
+    expect(shopLink!.y + shopLink!.height).toBeLessThan(height);
+    await page.goto('/shop/');
+    await capture('catalogue');
+    await page.goto('/shop/chocolate-chunk-cookies/');
+    await capture('product');
+    await page.getByRole('button', { name: 'Add to basket' }).click();
+    await page.getByRole('link', { name: 'Basket, 1 item' }).click();
+    await expect(page.locator('.summary-total')).toBeVisible();
+    await capture('basket');
+    await page.getByRole('link', { name: 'Go to checkout' }).click();
+    await page.getByRole('radio', { name: 'UK postage' }).check();
+    await capture('checkout');
+    if (width === 390) {
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
+    }
+    await page.getByLabel('Full name').fill('Sample Buyer');
+    await page.getByLabel('Email address').fill('demo@example.com');
+    await page.getByLabel('Street address').fill('1 Example Street');
+    await page.getByLabel('Town or city').fill('London');
+    await page.getByLabel('UK postcode').fill('SW1A 1AA');
+    await page.getByRole('button', { name: 'Place demo order' }).click();
+    await expect(page.getByRole('heading', { name: 'Demo order received' })).toBeVisible();
+    await capture('confirmation');
+    expect(errors).toEqual([]);
+  });
+}

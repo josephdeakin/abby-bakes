@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { addItem, basketLines, decodeBasket, removeItem, subtotal, updateQuantity } from '../src/features/basket/basket';
+import { checkoutSchema } from '../src/features/checkout/checkout';
+
+const item = { slug: 'chocolate-chunk-cookies', variantId: 'four', quantity: 1 };
+
+describe('basket', () => {
+  it('combines matching variants and prices separate sizes in pence', () => {
+    const basket = addItem([item], item)!;
+    const mixed = addItem(basket, { ...item, variantId: 'six' })!;
+    expect(basketLines(mixed).map(({ total }) => total)).toEqual([2400, 1650]);
+    expect(subtotal(mixed)).toBe(4050);
+  });
+
+  it.each([0, -1, 1.5, 21, NaN])('rejects invalid quantities (%s)', (quantity) => {
+    expect(addItem([], { ...item, quantity })).toBeUndefined();
+    expect(updateQuantity([item], 'chocolate-chunk-cookies:four', quantity)).toBeUndefined();
+  });
+
+  it('rejects unavailable or unknown variants and caps merged quantities', () => {
+    expect(addItem([], { ...item, slug: 'raspberry-blondies' })).toBeUndefined();
+    expect(addItem([], { ...item, variantId: 'unknown' })).toBeUndefined();
+    expect(addItem([{ ...item, quantity: 20 }], item)).toBeUndefined();
+  });
+
+  it('updates and removes only the selected variant', () => {
+    const other = { ...item, variantId: 'six' };
+    const basket = updateQuantity([item, other], 'chocolate-chunk-cookies:four', 3)!;
+    expect(subtotal(basket)).toBe(5250);
+    expect(removeItem(basket, 'chocolate-chunk-cookies:four')).toEqual([other]);
+  });
+
+  it('recovers valid saved lines and drops duplicates, unknown and malformed data', () => {
+    expect(decodeBasket(JSON.stringify([item, item, {}, { ...item, variantId: 'bad' }]))).toEqual([item]);
+    expect(decodeBasket('{invalid')).toEqual([]);
+  });
+});
+
+describe('checkout', () => {
+  const customer = { name: ' Sample Buyer ', email: 'demo@example.com', phone: '' };
+  const address = { address: '1 Example Street', city: 'London', postcode: 'sw1a 1aa' };
+
+  it('accepts collection without an address and trims customer details', () => {
+    expect(checkoutSchema.parse({ ...customer, fulfilment: 'collection' }).name).toBe('Sample Buyer');
+  });
+
+  it('requires a valid address and phone for local delivery', () => {
+    expect(checkoutSchema.safeParse({ ...customer, ...address, fulfilment: 'local' }).success).toBe(false);
+    expect(checkoutSchema.safeParse({ ...customer, phone: '07000 000000', fulfilment: 'local' }).success).toBe(false);
+    expect(checkoutSchema.safeParse({ ...customer, ...address, phone: '07000 000000', fulfilment: 'local' }).success).toBe(true);
+  });
+
+  it('normalises the postcode for UK postage and validates email and postcode', () => {
+    const input = { ...customer, ...address, fulfilment: 'postage' };
+    expect(checkoutSchema.parse(input)).toMatchObject({ postcode: 'SW1A 1AA' });
+    expect(checkoutSchema.safeParse({ ...input, postcode: 'wrong', email: 'wrong' }).success).toBe(false);
+  });
+});

@@ -1,0 +1,69 @@
+---
+import Storefront from '../layouts/Storefront.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { ArrowRight } from '@lucide/astro';
+import { catalogue, categories } from '../features/catalogue/catalogue';
+
+const products = catalogue.list();
+---
+<Storefront image="/images/hero-960.webp">
+  <section class="hero" data-enter aria-labelledby="hero-heading">
+    <div class="wrap">
+      <div class="hero-text">
+        <div class="hero-copy">
+          <h1 id="hero-heading">Cookies, brownies <em>&amp; treat boxes</em></h1>
+          <p class="hero-description">Browse {products.length} bakes in our demo shop, from chewy chocolate chunk cookies to buttery raspberry blondies.</p>
+          <a class="button" href="/shop/">Shop the bakes <ArrowRight size={19} aria-hidden="true" /></a>
+        </div>
+        <div class="hero-image">
+          <img src="/images/hero-960.webp" width="960" height="960"
+            srcset="/images/hero-480.webp 480w, /images/hero-760.webp 760w, /images/hero-960.webp 960w, /images/hero-1199.webp 1199w"
+            sizes="(max-width: 675px) calc(100vw - 40px), (max-width: 900px) and (orientation: portrait) 90vw, min(54vw, 860px)"
+            alt="Chocolate chunk cookies stacked on golden baking parchment" fetchpriority="high" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-section home-catalogue" aria-labelledby="counter-heading">
+    <div class="wrap">
+      <h2 id="counter-heading">The bakery menu</h2>
+      <nav class="category-links" aria-label="Shop by category">
+        {categories.map((category) => <a href={`/shop/?category=${category.id}`}>{category.name}</a>)}
+      </nav>
+      <div class="product-grid">
+        {products.map((product) => (
+          <ProductCard product={product} image={product.category === 'cookies' ? product.images[1] : undefined} />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="home-section about" id="about" aria-labelledby="about-heading">
+    <div class="wrap">
+      <h2 id="about-heading">About Abby Bakes</h2>
+      <div class="about-inner">
+        <div class="about-copy">
+          <p>Abby Bakes is an independent British bakery. Explore the sample menu, choose a box size and try the checkout.</p>
+        </div>
+        <figure class="about-photo" data-moment="picture-develops">
+          <img src="/images/kitchen-editorial.webp" width="1024" height="1024"
+            alt="A baker breaking a chocolate chunk cookie over a tray of cookies"
+            loading="lazy" decoding="async" />
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <div class="fulfilment" id="fulfilment" slot="closing">
+    <h2>Collection &amp; delivery</h2>
+    <div class="fulfilment-inner">
+      <div>
+        <p>The demo checkout lets you try local collection, local delivery or UK postage.</p>
+        <a class="button" href="/shop/">Shop the bakes <ArrowRight size={17} aria-hidden="true" /></a>
+      </div>
+      <img src="/images/fulfilment.webp" width="800" height="800"
+        alt="A kraft treat box tied with twine beside two chocolate chunk cookies" loading="lazy" decoding="async" />
+    </div>
+  </div>
+</Storefront>

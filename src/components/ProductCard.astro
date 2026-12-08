@@ -1,0 +1,20 @@
+---
+import { ArrowUpRight } from '@lucide/astro';
+import { money, startingPrice, type Product, type ProductImage } from '../features/catalogue/catalogue';
+interface Props { product: Product; image?: ProductImage }
+const { product, image = product.images[0] } = Astro.props;
+const soldOut = product.variants.every(({ availability }) => availability === 'sold-out');
+---
+<article class="product-card" data-catalogue-item data-category={product.category} data-price={startingPrice(product)} data-name={product.name}>
+  <a href={`/shop/${product.slug}/`}>
+    <div class="product-card-image">
+      <img {...image} srcset={`${image.src.replace('.webp', '-256.webp')} 256w, ${image.src} 512w`}
+        sizes="(max-width: 900px) 45vw, 28vw" loading="lazy" decoding="async" />
+    </div>
+    <div class="product-card-body">
+      <h3>{product.name}</h3>
+      <ArrowUpRight class="product-arrow" size={21} aria-hidden="true" />
+      <p>From {money(startingPrice(product))}<span class="product-stock">{soldOut ? 'Sold out' : 'Available'}</span></p>
+    </div>
+  </a>
+</article>

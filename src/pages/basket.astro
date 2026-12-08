@@ -1,0 +1,10 @@
+---
+import Storefront from '../layouts/Storefront.astro';
+import BasketView from '../features/basket/BasketView';
+---
+<Storefront title="Your basket">
+  <section class="shell commerce-page">
+    <h1>Your basket</h1>
+    <BasketView client:only="react"><p slot="fallback" role="status">Loading your basket…</p></BasketView>
+  </section>
+</Storefront>

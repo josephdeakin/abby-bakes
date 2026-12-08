@@ -1,0 +1,63 @@
+---
+import Storefront from '../../layouts/Storefront.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import BuyForm from '../../features/basket/BuyForm';
+import { catalogue, categories, type Product } from '../../features/catalogue/catalogue';
+import { ChevronRight } from '@lucide/astro';
+
+export function getStaticPaths() {
+  return catalogue.list().map((product) => ({ params: { slug: product.slug }, props: { product } }));
+}
+
+interface Props { product: Product }
+const { product } = Astro.props;
+const category = categories.find(({ id }) => id === product.category);
+const related = catalogue.list().filter(({ slug }) => slug !== product.slug);
+---
+<Storefront title={product.name} description={product.description} image={product.images[0].src}>
+  <div class="shell product-page">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/shop/">Shop</a><ChevronRight size={14} aria-hidden="true" />
+      <a href={`/shop/?category=${product.category}`}>{category?.name}</a>
+    </nav>
+    <div class="product-layout">
+      <div class="product-gallery">
+        <img class="gallery-main" {...product.images[0]} fetchpriority="high" />
+        {product.images.length > 1 && <div class="gallery-thumbs" aria-label="Product images">
+          {product.images.map((image, index) => (
+            <button type="button" aria-label={`Show image ${index + 1}`} aria-pressed={index === 0} data-src={image.src} data-alt={image.alt}>
+              <img {...image} alt="" />
+            </button>
+          ))}
+        </div>}
+      </div>
+      <div class="product-info">
+        <h1>{product.name}</h1>
+        <p class="product-description">{product.description}</p>
+        <BuyForm client:load product={product} />
+        <div class="product-details">
+          <details><summary>Ingredients</summary><p>Ingredients for this sample product are awaiting verification.</p></details>
+          <details><summary>Allergens</summary><p>Allergen information for this sample product is awaiting verification.</p></details>
+          <details><summary>Storage</summary><p>Storage instructions for this sample product are awaiting verification.</p></details>
+          <details><summary>Collection &amp; delivery</summary><p>Example fulfilment options and charges are shown at the demo checkout.</p></details>
+        </div>
+      </div>
+    </div>
+    <section class="section related" aria-labelledby="related-heading">
+      <h2 id="related-heading">More from the counter</h2>
+      <div class="product-grid">{related.map((item) => <ProductCard product={item} />)}</div>
+    </section>
+  </div>
+</Storefront>
+<script>
+  const image = document.querySelector<HTMLImageElement>('.gallery-main');
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.gallery-thumbs button');
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      if (!image || !button.dataset.src) return;
+      image.src = button.dataset.src;
+      image.alt = button.dataset.alt ?? '';
+      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+    });
+  }
+</script>
