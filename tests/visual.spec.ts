@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import assert from 'node:assert/strict';
 
 const viewports = [
   [320, 740], [375, 812], [390, 844], [768, 1024], [820, 1180], [1024, 768], [1440, 900], [1920, 1080],
@@ -37,12 +38,14 @@ for (const [width, height] of viewports) {
     const hero = await page.locator('.hero').boundingBox();
     const heroImage = await page.locator('.hero-image img').boundingBox();
     const shopLink = await page.locator('.hero').getByRole('link', { name: 'Shop the bakes' }).boundingBox();
-    expect(hero!.y + hero!.height).toBeGreaterThanOrEqual(height - 1);
-    expect(heroImage!.y + heroImage!.height).toBeLessThanOrEqual(height - 20);
-    expect(shopLink!.y + shopLink!.height).toBeLessThan(height);
+    assert.ok(hero && heroImage && shopLink, 'The homepage hero, image and shop link must have layout boxes');
+    expect(hero.y + hero.height).toBeGreaterThanOrEqual(height - 1);
+    expect(heroImage.y + heroImage.height).toBeLessThanOrEqual(height - 20);
+    expect(shopLink.y + shopLink.height).toBeLessThan(height);
     await page.goto('/shop/');
     await capture('catalogue');
     await page.goto('/shop/chocolate-chunk-cookies/');
+    await expect(page.getByRole('button', { name: 'Add to basket' })).toBeEnabled();
     await capture('product');
     await page.getByRole('button', { name: 'Add to basket' }).click();
     await page.getByRole('link', { name: 'Basket, 1 item' }).click();

@@ -9,30 +9,39 @@ export type Basket = BasketItem[];
 
 export const itemKey = ({ slug, variantId }: BasketItem) => `${slug}:${variantId}`;
 
+function resolveItem({ slug, variantId }: BasketItem) {
+  const product = catalogue.get(slug);
+  if (!product) return;
+  const variant = product.variants.find(({ id }) => id === variantId);
+  if (variant) return { product, variant };
+}
+
 export function basketLines(basket: Basket) {
   return basket.flatMap((item) => {
-    const product = catalogue.get(item.slug);
-    const variant = product?.variants.find(({ id }) => id === item.variantId);
-    if (!product || !variant) return [];
-    return [{ ...item, product, variant, total: item.quantity * variant.price }];
+    const resolved = resolveItem(item);
+    return resolved ? [{ ...item, ...resolved, total: item.quantity * resolved.variant.price }] : [];
   });
 }
 
-export function subtotal(basket: Basket) {
-  return basketLines(basket).reduce((sum, line) => sum + line.total, 0);
+export function subtotal(lines: ReturnType<typeof basketLines>) {
+  return lines.reduce((sum, line) => sum + line.total, 0);
 }
 
 export function addItem(basket: Basket, item: BasketItem): Basket | undefined {
-  const [line] = basketLines([item]);
-  if (!quantitySchema.safeParse(item.quantity).success || line?.variant.availability !== 'available') return;
-  const current = basket.find((entry) => itemKey(entry) === itemKey(item));
+  if (!quantitySchema.safeParse(item.quantity).success || resolveItem(item)?.variant.availability !== 'available') return;
+  const key = itemKey(item);
+  const current = basket.find((entry) => itemKey(entry) === key);
   if (!current) return [...basket, item];
-  return updateQuantity(basket, itemKey(item), current.quantity + item.quantity);
+  return updateQuantity(basket, key, current.quantity + item.quantity);
 }
 
 export function updateQuantity(basket: Basket, key: string, quantity: number): Basket | undefined {
   if (!quantitySchema.safeParse(quantity).success) return;
-  return basket.map((item) => itemKey(item) === key ? { ...item, quantity } : item);
+  const index = basket.findIndex((item) => itemKey(item) === key);
+  if (index === -1) return;
+  const updated = [...basket];
+  updated[index] = { ...basket[index], quantity };
+  return updated;
 }
 
 export function removeItem(basket: Basket, key: string): Basket {
@@ -46,7 +55,7 @@ export function decodeBasket(value: string): Basket {
     const items = new Map<string, BasketItem>();
     for (const entry of decoded) {
       const parsed = itemSchema.safeParse(entry);
-      if (!parsed.success || !basketLines([parsed.data]).length) continue;
+      if (!parsed.success || !resolveItem(parsed.data)) continue;
       items.set(itemKey(parsed.data), parsed.data);
     }
     return [...items.values()];

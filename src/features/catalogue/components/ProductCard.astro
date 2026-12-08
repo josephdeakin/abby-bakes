@@ -1,11 +1,15 @@
 ---
 import { ArrowUpRight } from '@lucide/astro';
-import { money, startingPrice, type Product, type ProductImage } from '../features/catalogue/catalogue';
-interface Props { product: Product; image?: ProductImage }
-const { product, image = product.images[0] } = Astro.props;
+import { startingPrice, type Product } from '../catalogue';
+import { money } from '../../../lib/money';
+
+interface Props { product: Product; featured?: boolean }
+const { product, featured = false } = Astro.props;
+const image = (featured && product.featuredImage) || product.images[0];
+const price = startingPrice(product);
 const soldOut = product.variants.every(({ availability }) => availability === 'sold-out');
 ---
-<article class="product-card" data-catalogue-item data-category={product.category} data-price={startingPrice(product)} data-name={product.name}>
+<article class="product-card" data-catalogue-item data-category={product.category} data-price={price} data-name={product.name}>
   <a href={`/shop/${product.slug}/`}>
     <div class="product-card-image">
       <img {...image} srcset={`${image.src.replace('.webp', '-256.webp')} 256w, ${image.src} 512w`}
@@ -14,7 +18,7 @@ const soldOut = product.variants.every(({ availability }) => availability === 's
     <div class="product-card-body">
       <h3>{product.name}</h3>
       <ArrowUpRight class="product-arrow" size={21} aria-hidden="true" />
-      <p>From {money(startingPrice(product))}<span class="product-stock">{soldOut ? 'Sold out' : 'Available'}</span></p>
+      <p>From {money(price)}<span class="product-stock">{soldOut ? 'Sold out' : 'Available'}</span></p>
     </div>
   </a>
 </article>

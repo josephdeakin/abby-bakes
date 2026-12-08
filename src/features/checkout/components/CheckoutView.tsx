@@ -1,17 +1,21 @@
 import { useRef, useState, type SubmitEvent } from 'react';
 import { useStore } from '@nanostores/react';
 import { ArrowRight } from 'lucide-react';
-import { basketLines, subtotal, itemKey } from '../basket/basket';
-import { basketStore } from '../basket/store';
-import { money } from '../catalogue/catalogue';
-import { submitDemoOrder } from '../orders/orders';
-import { checkoutSchema, fulfilmentOptions, type FulfilmentOption } from './checkout';
+import { basketLines, subtotal, itemKey } from '../../basket/basket';
+import { basketStore } from '../../basket/store';
+import EmptyBasket from '../../basket/components/EmptyBasket';
+import { money } from '../../../lib/money';
+import { submitDemoOrder } from '../../orders/orders';
+import { checkoutSchema, fulfilmentOptions, type FulfilmentOption } from '../checkout';
+
+type FieldErrors = Partial<Record<string, string>>;
+const methods = Object.values(fulfilmentOptions);
 
 export default function CheckoutView() {
   const basket = useStore(basketStore);
   const lines = basketLines(basket);
-  const [method, setMethod] = useState<FulfilmentOption>(fulfilmentOptions[0]);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [method, setMethod] = useState<FulfilmentOption>(fulfilmentOptions.collection);
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const submission = useRef(false);
@@ -24,7 +28,7 @@ export default function CheckoutView() {
     const result = checkoutSchema.safeParse(data);
     setSubmitError('');
     if (!result.success) {
-      const next: Record<string, string> = {};
+      const next: FieldErrors = {};
       for (const issue of result.error.issues) {
         const field = String(issue.path[0]);
         next[field] ??= issue.message;
@@ -53,21 +57,20 @@ export default function CheckoutView() {
   }
 
   function field(name: string, label: string, autoComplete: string, type = 'text', required = true) {
+    const error = errors[name];
     return <div className="checkout-field">
       <label htmlFor={name}>{label}</label>
       <input id={name} name={name} type={type} autoComplete={autoComplete} required={required}
-        aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `${name}-error` : undefined}
+        aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined}
         maxLength={name === 'email' ? 254 : name === 'phone' ? 24 : 160} />
-      {errors[name] && <p id={`${name}-error`} className="error">{errors[name]}</p>}
+      {error && <p id={`${name}-error`} className="error">{error}</p>}
     </div>;
   }
 
-  if (!lines.length && !submitting) return <div className="empty-state">
-    <h2>Your basket is empty</h2>
-    <a href="/shop/" className="button">Shop the bakes <ArrowRight size={17} aria-hidden="true" /></a>
-  </div>;
+  if (!lines.length && !submitting) return <EmptyBasket />;
 
   const unavailable = lines.some(({ variant }) => variant.availability !== 'available');
+  const itemsSubtotal = subtotal(lines);
 
   return <form className="commerce-grid checkout-grid" onSubmit={submit} noValidate>
     <div className="checkout-fields">
@@ -80,12 +83,14 @@ export default function CheckoutView() {
 
       <fieldset>
         <legend>Fulfilment</legend>
-        {fulfilmentOptions.map((option) => <label className="radio-line" key={option.id}>
+        {methods.map((option) => <label className="radio-line" key={option.id}>
           <input type="radio" name="fulfilment" value={option.id} checked={option.id === method.id}
             onChange={() => {
               setMethod(option);
-              setErrors(({ name, email }) => Object.fromEntries(Object.entries({ name, email })
-                .filter((entry): entry is [string, string] => Boolean(entry[1]))));
+              setErrors(({ name, email }) => ({
+                ...(name && { name }),
+                ...(email && { email }),
+              }));
             }} />
           <span>{option.name}</span><strong>{option.charge ? money(option.charge) : 'Free'}</strong>
         </label>)}
@@ -107,9 +112,9 @@ export default function CheckoutView() {
         </li>)}
       </ul>
       <dl className="summary-totals">
-        <div><dt>Subtotal</dt><dd>{money(subtotal(basket))}</dd></div>
+        <div><dt>Subtotal</dt><dd>{money(itemsSubtotal)}</dd></div>
         <div><dt>{method.name}</dt><dd>{money(method.charge)}</dd></div>
-        <div className="summary-total"><dt>Total</dt><dd>{money(subtotal(basket) + method.charge)}</dd></div>
+        <div className="summary-total"><dt>Total</dt><dd>{money(itemsSubtotal + method.charge)}</dd></div>
       </dl>
       {unavailable && <p className="error">One or more items have sold out. <a href="/basket/">Review your basket</a>.</p>}
       {Object.keys(errors).length > 0 && <p className="error" role="alert">Check the highlighted fields and try again.</p>}

@@ -3,8 +3,8 @@ import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/fraunces/wght-italic.css';
 import '../styles/storefront.css';
-import BasketLink from '../components/BasketLink';
-import { Menu, ArrowUpRight, ShoppingBag } from '@lucide/astro';
+import StorefrontHeader from './StorefrontHeader.astro';
+import StorefrontFooter from './StorefrontFooter.astro';
 
 interface Props {
   title?: string;
@@ -21,7 +21,7 @@ const {
 const pageTitle = title ? `${title} | Abby Bakes` : 'Abby Bakes | Cookies, Brownies & Treat Boxes';
 const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
-const hasClosing = Astro.slots.has('closing');
+const home = path === '/';
 ---
 <!doctype html>
 <html lang="en-GB" data-type="product">
@@ -40,73 +40,16 @@ const hasClosing = Astro.slots.has('closing');
   {canonical && <meta property="og:url" content={canonical} />}
   <meta property="og:image" content={new URL(image, Astro.site ?? Astro.url)} />
   <title>{pageTitle}</title>
-  {hasClosing && (
+  {home && (
     <>
       <script is:inline>document.documentElement.classList.add('m-enter');</script>
       <script is:inline type="module" src="/assets/moments/moments.js"></script>
     </>
   )}
 </head>
-<body class:list={[{ 'home-page': hasClosing }]}>
-  <header class:list={['site-header', 'nav', { 'has-announcement': !checkout }]}>
-    <a class="skip" href="#main">Skip to content</a>
-    {!checkout && <div class="wrap announcement">Abby Bakes preview <span aria-hidden="true">·</span> Demo orders only</div>}
-    <div class="wrap header-inner">
-      {!checkout && (
-        <>
-          <nav class="desktop-nav" aria-label="Main navigation">
-            <a href="/shop/" aria-current={path.startsWith('/shop') ? 'true' : undefined}>Shop</a>
-            <a href="/#about">About</a>
-          </nav>
-          <details class="mobile-nav">
-            <summary aria-label="Menu"><Menu size={22} aria-hidden="true" /></summary>
-            <nav aria-label="Mobile navigation">
-              <a href="/shop/">Shop</a>
-              <a href="/#about">About</a>
-            </nav>
-          </details>
-        </>
-      )}
-      <a class="wordmark" href="/" aria-label="Abby Bakes home">Abby <em>Bakes</em><span aria-hidden="true">.</span></a>
-      <div class="header-end">
-        <BasketLink client:only="react">
-          <a slot="fallback" class="basket-link" href="/basket/" aria-label="Basket"><ShoppingBag size={19} aria-hidden="true" /> <span class="basket-word">Basket</span><span class="basket-count" aria-hidden="true">0</span></a>
-        </BasketLink>
-      </div>
-    </div>
-  </header>
+<body class:list={[{ 'home-page': home }]}>
+  <StorefrontHeader checkout={checkout} inShop={path.startsWith('/shop')} />
   <main id="main"><slot /></main>
-  <footer class:list={[{ closing: hasClosing }]}>
-    <div class="wrap">
-      <slot name="closing" />
-      <div class="footer-meta">
-        <div class="footer-inner">
-          <a class="wordmark" href="/" aria-label="Abby Bakes home">Abby <em>Bakes</em><span aria-hidden="true">.</span></a>
-          <nav aria-label="Footer navigation">
-            <a href="/shop/">Shop the bakes <ArrowUpRight size={15} aria-hidden="true" /></a>
-            <a href="/#about">About Abby Bakes <ArrowUpRight size={15} aria-hidden="true" /></a>
-            {!hasClosing && <a href="/#fulfilment">Collection &amp; delivery <ArrowUpRight size={15} aria-hidden="true" /></a>}
-          </nav>
-        </div>
-        <div class="footer-note"><span>© {new Date().getFullYear()} Abby Bakes</span><span>Illustrative catalogue and imagery</span></div>
-      </div>
-    </div>
-  </footer>
-  <script>
-    const menu = document.querySelector<HTMLDetailsElement>('.mobile-nav');
-    if (menu) {
-      const trigger = menu.querySelector('summary');
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && menu.open) {
-          menu.open = false;
-          trigger?.focus();
-        }
-      });
-      document.addEventListener('click', (event) => {
-        if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
-      });
-      menu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => { menu.open = false; }));
-    }
-  </script>
+  <StorefrontFooter closing={Astro.slots.has('closing')}><slot name="closing" /></StorefrontFooter>
 </body>
 </html>

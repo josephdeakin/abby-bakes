@@ -1,36 +1,41 @@
-export const categories = [
-  { id: 'cookies', name: 'Cookies' },
-  { id: 'brownies', name: 'Brownies' },
-  { id: 'blondies', name: 'Blondies' },
-  { id: 'boxes', name: 'Mixed boxes' },
-] as const;
-export type Category = (typeof categories)[number];
+export const categoryNames = {
+  cookies: 'Cookies',
+  brownies: 'Brownies',
+  blondies: 'Blondies',
+  boxes: 'Mixed boxes',
+} as const;
+type CategoryId = keyof typeof categoryNames;
+export const categories = Object.entries(categoryNames);
 export type Availability = 'available' | 'sold-out';
 export type ProductImage = { src: string; alt: string; width: number; height: number };
 export type Variant = { id: string; name: string; price: number; availability: Availability };
 export type Product = {
   slug: string;
   name: string;
-  category: Category['id'];
+  category: CategoryId;
   description: string;
-  images: ProductImage[];
-  variants: Variant[];
+  images: readonly [ProductImage, ...ProductImage[]];
+  variants: readonly [Variant, ...Variant[]];
+  featuredImage?: ProductImage;
 };
 
-export function photo(name: string, alt: string): ProductImage {
+function photo(name: string, alt: string): ProductImage {
   return { src: `/images/${name}.webp`, alt, width: 512, height: 512 };
 }
 
-const packs = (price: number, largePrice: number, availability: Availability = 'available'): Variant[] => [
+const packs = (price: number, largePrice: number, availability: Availability = 'available'): Product['variants'] => [
   { id: 'four', name: 'Box of 4', price, availability },
   { id: 'six', name: 'Box of 6', price: largePrice, availability },
 ];
+
+const cookieDetail = photo('cookies-detail', 'Two chocolate chunk cookies on peach paper');
 
 const products: Product[] = [
   {
     slug: 'chocolate-chunk-cookies', name: 'Chocolate Chunk Cookies', category: 'cookies',
     description: 'Big, golden cookies with pools of dark chocolate and a soft, chewy middle.',
-    images: [photo('cookies', 'Chocolate chunk cookies stacked on baking parchment'), photo('cookies-detail', 'Two chocolate chunk cookies on peach paper')],
+    images: [photo('cookies', 'Chocolate chunk cookies stacked on baking parchment'), cookieDetail],
+    featuredImage: cookieDetail,
     variants: packs(1200, 1650),
   },
   {
@@ -60,10 +65,6 @@ export const catalogue = {
   list: () => [...products],
   get: (slug: string) => products.find((product) => product.slug === slug),
 };
-
-export const money = (pence: number) => new Intl.NumberFormat('en-GB', {
-  style: 'currency', currency: 'GBP',
-}).format(pence / 100);
 
 export function startingPrice(product: Product) {
   return Math.min(...product.variants.map(({ price }) => price));

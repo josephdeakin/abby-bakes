@@ -1,31 +1,29 @@
 import { useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { ArrowRight, Minus, Plus } from 'lucide-react';
-import { money } from '../catalogue/catalogue';
-import { basketLines, itemKey, maxQuantity, removeItem, subtotal, updateQuantity, type Basket } from './basket';
-import { basketStore } from './store';
+import { money } from '../../../lib/money';
+import { basketLines, itemKey, maxQuantity, removeItem, subtotal, updateQuantity, type Basket } from '../basket';
+import { basketStore } from '../store';
+import EmptyBasket from './EmptyBasket';
 
 export default function BasketView() {
   const basket = useStore(basketStore);
   const lines = basketLines(basket);
-  const [message, setMessage] = useState('');
+  const [status, setStatus] = useState({ message: '', error: false });
 
   function save(next: Basket | undefined, success: string) {
     if (!next) return;
     try {
       basketStore.set(next);
-      setMessage(success);
+      setStatus({ message: success, error: false });
     } catch {
-      setMessage('Your basket could not be saved. Please check your browser storage settings.');
+      setStatus({ message: 'Your basket could not be saved. Please check your browser storage settings.', error: true });
     }
   }
 
   return <>
-    <p className="sr-only" role="status">{message}</p>
-    {!lines.length ? <div className="empty-state">
-      <h2>Your basket is empty</h2>
-      <a href="/shop/" className="button">Shop the bakes <ArrowRight size={17} aria-hidden="true" /></a>
-    </div> : <div className="commerce-grid">
+    <p className="sr-only" role="status">{status.message}</p>
+    {!lines.length ? <EmptyBasket /> : <div className="commerce-grid">
       <ul className="basket-lines">
         {lines.map((line) => {
           const key = itemKey(line);
@@ -57,12 +55,12 @@ export default function BasketView() {
       </ul>
       <aside className="order-summary">
         <h2>Basket summary</h2>
-        <div className="summary-total"><span>Subtotal</span><strong>{money(subtotal(basket))}</strong></div>
+        <div className="summary-total"><span>Subtotal</span><strong>{money(subtotal(lines))}</strong></div>
         <p>Fulfilment charges are calculated at checkout.</p>
         {lines.every(({ variant }) => variant.availability === 'available') &&
           <a className="button" href="/checkout/">Go to checkout <ArrowRight size={17} aria-hidden="true" /></a>}
         <a className="text-link" href="/shop/">Continue shopping</a>
-        {message.includes('could not') && <p className="error">{message}</p>}
+        {status.error && <p className="error">{status.message}</p>}
       </aside>
     </div>}
   </>;

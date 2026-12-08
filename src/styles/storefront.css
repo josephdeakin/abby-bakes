@@ -152,6 +152,7 @@ select { appearance: auto; }
 .buy-price strong { color: var(--color-jam); font-size: 1.45rem; }
 .buy-fields { display: grid; grid-template-columns: 1fr minmax(80px, .35fr); gap: 14px; margin-bottom: .9rem; }
 .buy-form .button { width: 100%; }
+.buy-form .button[aria-busy="true"] { background: var(--color-jam); border-color: var(--color-jam); color: var(--color-ivory); cursor: wait; }
 .buy-feedback { margin-top: .6rem; font-size: .9rem; }
 .buy-feedback:empty { margin: 0; }
 .buy-feedback a, .error a { text-decoration: underline; }

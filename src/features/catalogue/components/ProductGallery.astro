@@ -1,0 +1,34 @@
+---
+import type { Product } from '../catalogue';
+
+interface Props { images: Product['images'] }
+const { images } = Astro.props;
+---
+<div class="product-gallery" data-product-gallery>
+  <img class="gallery-main" {...images[0]} fetchpriority="high" />
+  {images.length > 1 && <div class="gallery-thumbs" aria-label="Product images">
+    {images.map((image, index) => (
+      <button type="button" aria-label={`Show image ${index + 1}`} aria-pressed={index === 0} data-src={image.src} data-alt={image.alt}>
+        <img src={image.src} width={image.width} height={image.height} alt="" />
+      </button>
+    ))}
+  </div>}
+</div>
+<script>
+  for (const gallery of document.querySelectorAll('[data-product-gallery]')) {
+    const image = gallery.querySelector<HTMLImageElement>('.gallery-main');
+    if (!image) continue;
+
+    const buttons = gallery.querySelectorAll<HTMLButtonElement>('.gallery-thumbs button');
+    for (const button of buttons) {
+      const { src, alt } = button.dataset;
+      if (!src || alt === undefined) continue;
+
+      button.addEventListener('click', () => {
+        image.src = src;
+        image.alt = alt;
+        for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      });
+    }
+  }
+</script>

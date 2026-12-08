@@ -1,6 +1,6 @@
 import { useStore } from '@nanostores/react';
 import { ShoppingBag } from 'lucide-react';
-import { basketStore } from '../features/basket/store';
+import { basketStore } from '../store';
 
 export default function BasketLink() {
   const basket = useStore(basketStore);

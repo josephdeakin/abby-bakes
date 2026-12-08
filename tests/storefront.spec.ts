@@ -22,7 +22,9 @@ test('shop, adjust the basket and complete a delivery demo order', async ({ page
   await page.getByRole('link', { name: /Chocolate Chunk Cookies/ }).click();
   await page.getByRole('button', { name: 'Show image 2' }).press('Space');
   await expect(page.getByRole('button', { name: 'Show image 2' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('img', { name: 'Two chocolate chunk cookies on peach paper' })).toBeVisible();
   await page.getByLabel('Box size').selectOption('six');
+  await expect(page.locator('.buy-price')).toContainText('£16.50');
   await page.getByRole('button', { name: 'Add to basket' }).click();
   await expect(page.getByRole('status')).toContainText('1 box added');
   await page.getByRole('link', { name: 'Basket, 1 item' }).click();

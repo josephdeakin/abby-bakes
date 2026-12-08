@@ -1,0 +1,93 @@
+---
+import ProductCard from './ProductCard.astro';
+import { catalogue, categories } from '../catalogue';
+
+const products = catalogue.list();
+---
+<section class="shell catalogue" aria-label="Product catalogue" data-catalogue-filters>
+  <form class="filters" aria-label="Filter and sort products" action="/shop/">
+    <label>Category
+      <select name="category">
+        <option value="">All bakes</option>
+        {categories.map(([id, name]) => <option value={id}>{name}</option>)}
+      </select>
+    </label>
+    <label>Sort by
+      <select name="sort">
+        <option value="">Featured</option>
+        <option value="price-asc">Price: low to high</option>
+        <option value="price-desc">Price: high to low</option>
+        <option value="name">Name: A to Z</option>
+      </select>
+    </label>
+    <button class="button button-secondary" type="submit">Apply filters</button>
+  </form>
+  <p class="results-count" role="status" data-count>{products.length} bakes</p>
+  <div class="product-grid" data-catalogue>{products.map((product) => <ProductCard product={product} />)}</div>
+  <div class="empty-state" data-empty hidden><h2>No bakes found</h2><a href="/shop/" class="text-link">Clear filters</a></div>
+  <noscript><p>Enable JavaScript to filter or sort the catalogue.</p></noscript>
+</section>
+<script>
+  function connectCatalogue(section: HTMLElement) {
+    const form = section.querySelector('form');
+    const grid = section.querySelector('[data-catalogue]');
+    const count = section.querySelector('[data-count]');
+    const empty = section.querySelector('[data-empty]');
+    const category = section.querySelector('select[name="category"]');
+    const sort = section.querySelector('select[name="sort"]');
+    if (!form || !grid || !count || !(empty instanceof HTMLElement) ||
+        !(category instanceof HTMLSelectElement) || !(sort instanceof HTMLSelectElement)) return;
+
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-catalogue-item]'), (element) => ({
+      element,
+      category: element.dataset.category,
+      name: element.dataset.name ?? '',
+      price: Number(element.dataset.price),
+    }));
+
+    const update = () => {
+      const params = new URLSearchParams(window.location.search);
+      const selectedCategory = params.get('category') ?? '';
+      category.value = selectedCategory;
+      sort.value = params.get('sort') ?? '';
+
+      let sorted = cards;
+      switch (sort.value) {
+        case 'name':
+          sorted = [...cards].sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
+          break;
+        case 'price-asc':
+          sorted = [...cards].sort((a, b) => a.price - b.price);
+          break;
+        case 'price-desc':
+          sorted = [...cards].sort((a, b) => b.price - a.price);
+          break;
+      }
+
+      let visible = 0;
+      for (const card of sorted) {
+        const matches = !selectedCategory || card.category === selectedCategory;
+        card.element.hidden = !matches;
+        if (matches) visible += 1;
+        grid.append(card.element);
+      }
+      count.textContent = `${visible} ${visible === 1 ? 'bake' : 'bakes'}`;
+      empty.hidden = visible > 0;
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const url = new URL(window.location.href);
+      url.search = '';
+      url.hash = '';
+      if (category.value) url.searchParams.set('category', category.value);
+      if (sort.value) url.searchParams.set('sort', sort.value);
+      if (url.search !== window.location.search) history.pushState(null, '', url);
+      update();
+    });
+    window.addEventListener('popstate', update);
+    update();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-catalogue-filters]').forEach(connectCatalogue);
+</script>

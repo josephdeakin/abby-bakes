@@ -20,7 +20,7 @@ export function submitDemoOrder(basket: Basket, input: unknown): Order {
   if (!lines.length || lines.length !== basket.length || lines.some(({ variant }) => variant.availability !== 'available')) {
     throw new Error('Review your basket before placing the demo order.');
   }
-  const charge = fulfilmentOptions.find(({ id }) => id === customer.fulfilment)?.charge ?? 0;
+  const { charge } = fulfilmentOptions[customer.fulfilment];
   const bytes = crypto.getRandomValues(new Uint32Array(1));
   const order: Order = {
     reference: `AB-DEMO-${bytes[0].toString(16).padStart(8, '0').toUpperCase()}`,
@@ -28,7 +28,7 @@ export function submitDemoOrder(basket: Basket, input: unknown): Order {
     lines: lines.map(({ product, variant, quantity, total }) => ({
       name: product.name, variant: variant.name, quantity, total,
     })),
-    subtotal: subtotal(basket),
+    subtotal: subtotal(lines),
     charge,
   };
   sessionStorage.setItem(key, JSON.stringify(order));
@@ -37,7 +37,10 @@ export function submitDemoOrder(basket: Basket, input: unknown): Order {
 
 export function readDemoOrder(): Order | undefined {
   try {
-    const parsed = orderSchema.safeParse(JSON.parse(sessionStorage.getItem(key) || 'null'));
+    const saved = sessionStorage.getItem(key);
+    if (saved === null) return;
+    const decoded: unknown = JSON.parse(saved);
+    const parsed = orderSchema.safeParse(decoded);
     return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;

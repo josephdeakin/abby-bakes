@@ -1,0 +1,50 @@
+---
+import BasketLink from '../features/basket/components/BasketLink';
+import { Menu, ShoppingBag } from '@lucide/astro';
+
+interface Props { checkout: boolean; inShop: boolean }
+const { checkout, inShop } = Astro.props;
+---
+<header class:list={['site-header', 'nav', { 'has-announcement': !checkout }]}>
+  <a class="skip" href="#main">Skip to content</a>
+  {!checkout && <div class="wrap announcement">Abby Bakes preview <span aria-hidden="true">·</span> Demo orders only</div>}
+  <div class="wrap header-inner">
+    {!checkout && (
+      <>
+        <nav class="desktop-nav" aria-label="Main navigation">
+          <a href="/shop/" aria-current={inShop ? 'true' : undefined}>Shop</a>
+          <a href="/#about">About</a>
+        </nav>
+        <details class="mobile-nav" data-mobile-menu>
+          <summary aria-label="Menu"><Menu size={22} aria-hidden="true" /></summary>
+          <nav aria-label="Mobile navigation">
+            <a href="/shop/">Shop</a>
+            <a href="/#about">About</a>
+          </nav>
+        </details>
+      </>
+    )}
+    <a class="wordmark" href="/" aria-label="Abby Bakes home">Abby <em>Bakes</em><span aria-hidden="true">.</span></a>
+    <div class="header-end">
+      <BasketLink client:only="react">
+        <a slot="fallback" class="basket-link" href="/basket/" aria-label="Basket"><ShoppingBag size={19} aria-hidden="true" /> <span class="basket-word">Basket</span><span class="basket-count" aria-hidden="true">0</span></a>
+      </BasketLink>
+    </div>
+  </div>
+</header>
+<script>
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>('[data-mobile-menu]')) {
+    const trigger = menu.querySelector('summary');
+    if (!trigger) continue;
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        trigger.focus();
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    });
+    menu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => { menu.open = false; }));
+  }
+</script>

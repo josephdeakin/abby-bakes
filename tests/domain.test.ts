@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
 import { addItem, basketLines, decodeBasket, removeItem, subtotal, updateQuantity } from '../src/features/basket/basket';
 import { checkoutSchema } from '../src/features/checkout/checkout';
 
@@ -6,10 +7,13 @@ const item = { slug: 'chocolate-chunk-cookies', variantId: 'four', quantity: 1 }
 
 describe('basket', () => {
   it('combines matching variants and prices separate sizes in pence', () => {
-    const basket = addItem([item], item)!;
-    const mixed = addItem(basket, { ...item, variantId: 'six' })!;
-    expect(basketLines(mixed).map(({ total }) => total)).toEqual([2400, 1650]);
-    expect(subtotal(mixed)).toBe(4050);
+    const basket = addItem([item], item);
+    assert.ok(basket);
+    const mixed = addItem(basket, { ...item, variantId: 'six' });
+    assert.ok(mixed);
+    const lines = basketLines(mixed);
+    expect(lines.map(({ total }) => total)).toEqual([2400, 1650]);
+    expect(subtotal(lines)).toBe(4050);
   });
 
   it.each([0, -1, 1.5, 21, NaN])('rejects invalid quantities (%s)', (quantity) => {
@@ -25,9 +29,11 @@ describe('basket', () => {
 
   it('updates and removes only the selected variant', () => {
     const other = { ...item, variantId: 'six' };
-    const basket = updateQuantity([item, other], 'chocolate-chunk-cookies:four', 3)!;
-    expect(subtotal(basket)).toBe(5250);
+    const basket = updateQuantity([item, other], 'chocolate-chunk-cookies:four', 3);
+    assert.ok(basket);
+    expect(subtotal(basketLines(basket))).toBe(5250);
     expect(removeItem(basket, 'chocolate-chunk-cookies:four')).toEqual([other]);
+    expect(updateQuantity(basket, 'chocolate-chunk-cookies:missing', 2)).toBeUndefined();
   });
 
   it('recovers valid saved lines and drops duplicates, unknown and malformed data', () => {

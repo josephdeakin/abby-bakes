@@ -1,0 +1,22 @@
+---
+import { ArrowUpRight } from '@lucide/astro';
+
+interface Props { closing: boolean }
+const { closing } = Astro.props;
+---
+<footer class:list={[{ closing }]}>
+  <div class="wrap">
+    <slot />
+    <div class="footer-meta">
+      <div class="footer-inner">
+        <a class="wordmark" href="/" aria-label="Abby Bakes home">Abby <em>Bakes</em><span aria-hidden="true">.</span></a>
+        <nav aria-label="Footer navigation">
+          <a href="/shop/">Shop the bakes <ArrowUpRight size={15} aria-hidden="true" /></a>
+          <a href="/#about">About Abby Bakes <ArrowUpRight size={15} aria-hidden="true" /></a>
+          {!closing && <a href="/#fulfilment">Collection &amp; delivery <ArrowUpRight size={15} aria-hidden="true" /></a>}
+        </nav>
+      </div>
+      <div class="footer-note"><span>© {new Date().getFullYear()} Abby Bakes</span><span>Illustrative catalogue and imagery</span></div>
+    </div>
+  </div>
+</footer>
