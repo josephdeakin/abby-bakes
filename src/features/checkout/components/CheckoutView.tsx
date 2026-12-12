@@ -7,13 +7,14 @@ import EmptyBasket from '../../basket/components/EmptyBasket';
 import { money } from '../../../lib/money';
 import { submitDemoOrder } from '../../orders/orders';
 import { checkoutSchema, fulfilmentOptions, type FulfilmentOption } from '../checkout';
+import type { Product } from '../../../modules/catalogue/shared';
 
 type FieldErrors = Partial<Record<string, string>>;
 const methods = Object.values(fulfilmentOptions);
 
-export default function CheckoutView() {
+export default function CheckoutView({ products }: { products: readonly Product[] }) {
   const basket = useStore(basketStore);
-  const lines = basketLines(basket);
+  const lines = basketLines(basket, products);
   const [method, setMethod] = useState<FulfilmentOption>(fulfilmentOptions.collection);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState('');
@@ -46,7 +47,7 @@ export default function CheckoutView() {
     setSubmitting(true);
     await new Promise((resolve) => setTimeout(resolve, 220));
     try {
-      submitDemoOrder(basketStore.get(), result.data);
+      submitDemoOrder(basketStore.get(), result.data, products);
       basketStore.set([]);
       window.location.assign('/order/confirmation/');
     } catch {
@@ -67,9 +68,9 @@ export default function CheckoutView() {
     </div>;
   }
 
-  if (!lines.length && !submitting) return <EmptyBasket />;
+  if (!basket.length && !submitting) return <EmptyBasket />;
 
-  const unavailable = lines.some(({ variant }) => variant.availability !== 'available');
+  const unavailable = lines.length !== basket.length || lines.some(({ variant }) => variant.availability !== 'available');
   const itemsSubtotal = subtotal(lines);
 
   return <form className="commerce-grid checkout-grid" onSubmit={submit} noValidate>
@@ -116,7 +117,7 @@ export default function CheckoutView() {
         <div><dt>{method.name}</dt><dd>{money(method.charge)}</dd></div>
         <div className="summary-total"><dt>Total</dt><dd>{money(itemsSubtotal + method.charge)}</dd></div>
       </dl>
-      {unavailable && <p className="error">One or more items have sold out. <a href="/basket/">Review your basket</a>.</p>}
+      {unavailable && <p className="error">One or more items are no longer available. <a href="/basket/">Review your basket</a>.</p>}
       {Object.keys(errors).length > 0 && <p className="error" role="alert">Check the highlighted fields and try again.</p>}
       {submitError && <p className="error" role="alert">{submitError}</p>}
       <button type="submit" className="button" disabled={submitting || unavailable} aria-busy={submitting}>

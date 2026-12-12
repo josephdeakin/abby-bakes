@@ -1,6 +1,10 @@
 ---
 import Storefront from '../../layouts/Storefront.astro';
 import CatalogueGrid from '../../features/catalogue/components/CatalogueGrid.astro';
+import { readCatalogue } from '../../modules/catalogue/server';
+
+export const prerender = false;
+const catalogue = await readCatalogue();
 ---
 <Storefront title="Shop the bakes" description="Browse Abby Bakes’ sample catalogue of cookies, brownies, blondies and mixed treat boxes.">
   <section class="page-intro">
@@ -9,5 +13,5 @@ import CatalogueGrid from '../../features/catalogue/components/CatalogueGrid.ast
       <p>Something to share, something to keep for yourself.</p>
     </div>
   </section>
-  <CatalogueGrid />
+  <CatalogueGrid {...catalogue} />
 </Storefront>

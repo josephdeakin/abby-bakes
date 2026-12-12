@@ -15,7 +15,7 @@ When asked to continue this plan, select the first unchecked task on the commerc
 
 ## Current baseline
 
-Phase 1 is a static Astro storefront with catalogue browsing and filtering, box sizes, a persistent browser basket and simulated guest checkout. Order confirmation reads a tab-local demo record. Task 2.1 provides local PostgreSQL for development and tests while the preview continues to use its fixtures. There is no Node adapter, admin UI or payment integration in the preview. Verification is recorded below. Real branding, photography, products, allergens, pricing and fulfilment remain unapproved. Keep live ordering disabled until the launch gates pass.
+The Astro storefront runs on Node and reads the published demo catalogue from PostgreSQL. Customers can browse and filter the same sample bakes, choose box sizes, save a basket and complete a simulated guest checkout. Confirmation still reads the demo order from the current tab. Verification is recorded below. Real branding, photography, products, allergens, pricing and fulfilment remain unapproved. Keep live ordering disabled until the launch gates pass.
 
 ## Architecture specification
 

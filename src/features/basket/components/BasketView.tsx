@@ -5,10 +5,12 @@ import { money } from '../../../lib/money';
 import { basketLines, itemKey, maxQuantity, removeItem, subtotal, updateQuantity, type Basket } from '../basket';
 import { basketStore } from '../store';
 import EmptyBasket from './EmptyBasket';
+import type { Product } from '../../../modules/catalogue/shared';
 
-export default function BasketView() {
+export default function BasketView({ products }: { products: readonly Product[] }) {
   const basket = useStore(basketStore);
-  const lines = basketLines(basket);
+  const lines = basketLines(basket, products);
+  const missingItems = lines.length !== basket.length;
   const [status, setStatus] = useState({ message: '', error: false });
 
   function save(next: Basket | undefined, success: string) {
@@ -21,8 +23,19 @@ export default function BasketView() {
     }
   }
 
+  function removeMissingItems() {
+    const saved = basketStore.get();
+    const visible = new Set(basketLines(saved, products).map(itemKey));
+    save(saved.filter((item) => visible.has(itemKey(item))), 'Unavailable items removed.');
+  }
+
   return <>
     <p className="sr-only" role="status">{status.message}</p>
+    {missingItems && <div className="demo-note">
+      <p>Some saved items are no longer on the menu.</p>
+      <button type="button" className="text-link" onClick={removeMissingItems}>Remove unavailable items</button>
+      {status.error && !lines.length && <p className="error">{status.message}</p>}
+    </div>}
     {!lines.length ? <EmptyBasket /> : <div className="commerce-grid">
       <ul className="basket-lines">
         {lines.map((line) => {
@@ -57,7 +70,7 @@ export default function BasketView() {
         <h2>Basket summary</h2>
         <div className="summary-total"><span>Subtotal</span><strong>{money(subtotal(lines))}</strong></div>
         <p>Fulfilment charges are calculated at checkout.</p>
-        {lines.every(({ variant }) => variant.availability === 'available') &&
+        {!missingItems && lines.every(({ variant }) => variant.availability === 'available') &&
           <a className="button" href="/checkout/">Go to checkout <ArrowRight size={17} aria-hidden="true" /></a>}
         <a className="text-link" href="/shop/">Continue shopping</a>
         {status.error && <p className="error">{status.message}</p>}

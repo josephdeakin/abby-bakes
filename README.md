@@ -8,57 +8,52 @@ Use Node 24 LTS (Astro requires Node 22.23.4 or later) and npm.
 
 ```sh
 npm ci
+test -f .env || cp .env.example .env
+docker compose up -d --wait db
+npm run db:migrate
+npm run db:seed
 npm run dev
 ```
 
-Open the URL printed by Astro. To check or build the project:
+Open the URL printed by Astro. Run type checks, unit tests and the production build with:
 
 ```sh
 npm run check
 npm test
-npx playwright install chromium
-npm run test:e2e
 npm run build
-npm run preview
+npm start
 ```
 
-Set `SITE_URL` to the verified storefront origin when building for a real domain. Astro writes the static site to `dist/`. Checkout and confirmation are marked `noindex`. Product structured data can be added when the offer and product details are verified.
+Set `SITE_URL` to the verified storefront origin when building for a real domain. Astro builds a standalone Node server and static assets in `dist/`. The build works without a running database. The server needs a migrated and seeded database to render catalogue pages. Checkout and confirmation are marked `noindex`.
 
 ## Local database
 
-The storefront preview runs independently of PostgreSQL. For database work, start Docker and install the npm dependencies, then run these commands from the project root.
+The example credentials are for the two loopback-only Compose services. Development PostgreSQL listens on port 55432 and stores its data in a named volume. Database commands use `DATABASE_URL` from the shell or `.env`. `db:generate` creates migrations from the catalogue schema, `db:check` checks migration metadata and `db:migrate` applies pending migrations. `db:seed` inserts the four demo products and their categories and variants. Reruns preserve existing products and their publication settings.
 
-```sh
-test -f .env || cp .env.example .env
-docker compose up -d --wait db
-npm run db:check
-npm run db:migrate
-```
-
-The example credentials are for the two loopback-only Compose services. Development PostgreSQL listens on port 55432 and stores its data in a named volume. `db:migrate` uses `DATABASE_URL` from the shell or `.env` and records applied files in the Drizzle journal. The baseline migration runs a connectivity probe. The catalogue task will introduce the first application schema and configure schema generation.
-
-Run integration tests against the separate test service.
+Use the isolated test service for integration and browser tests.
 
 ```sh
 docker compose up -d --wait db-test
+npx playwright install chromium
 npm run test:integration
+npm run test:e2e
 docker compose stop db-test
 ```
 
-The integration test requires `TEST_DATABASE_URL` and verifies the database and role before applying migrations. Test data lives in temporary storage that clears when the service stops. Use the separate test service for database tests and the development service for local development.
+Both suites require `TEST_DATABASE_URL` and verify the database and role before applying migrations. Playwright seeds the test catalogue and points its Astro process at the test database. Test data lives in temporary storage that clears when the service stops.
 
 ## Architecture
 
 | Area | Implementation |
 | --- | --- |
-| Pages | Astro renders the storefront, catalogue and product detail routes to static HTML. The catalogue filters and sorts the existing product markup with a small browser script and shareable query parameters. |
-| Catalogue | `src/features/catalogue/catalogue.ts` exposes a typed fixture repository. Products have stable slugs, category IDs, image dimensions and independently priced variants. |
-| Basket | Pure basket operations validate quantities, check variant availability and calculate integer pence totals. React islands share a Nano Stores basket, persisted in local storage by product slug and variant ID. |
+| Pages | Astro renders catalogue, basket and checkout routes on request. Confirmation is prerendered. The catalogue filters and sorts its server-rendered markup in the browser, with shareable query parameters. |
+| Catalogue | `src/modules/catalogue/server.ts` reads published products and their variants from PostgreSQL. The existing product slugs, box IDs, categories, prices and gallery images are seeded as demo data. |
+| Basket | React islands use the published catalogue supplied with the page to preview availability and totals in pence. Nano Stores persists quantities in local storage by product slug and variant ID. |
 | Checkout | The checkout schema and sample fulfilment options live outside the React form. Zod validates contact details, postcode and method-specific requirements. |
-| Orders | Demo submission re-resolves basket lines and charges against the fixtures, then snapshots the order in the current tab's session storage. The confirmation route handles missing or malformed snapshots. |
+| Orders | Demo submission resolves selected lines against the catalogue supplied to checkout and saves the order preview in the current tab’s session storage. Confirmation handles missing or malformed snapshots. |
 | Motion | The homepage adapts the [React Bits Animated Content](https://reactbits.dev/animations/animated-content) fade and rise for the hero on page load. Taste Skill's picture-develops transition runs once on the kitchen photograph. Both respect reduced motion. |
 
-The preview currently builds as static HTML. The [implementation plan](IMPLEMENTATION_PLAN.md) and [architecture decisions](docs/architecture-decisions.md) describe the incremental move to one Node-deployed Astro app and PostgreSQL.
+The [implementation plan](IMPLEMENTATION_PLAN.md) and [architecture decisions](docs/architecture-decisions.md) describe the remaining steps for authoritative quotes and persistent orders.
 
 ## Design tokens
 

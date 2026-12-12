@@ -1,5 +1,8 @@
 ---
 import Storefront from '../layouts/Storefront.astro';
+
+export const prerender = false;
+Astro.response.status = 404;
 ---
 <Storefront title="Page not found">
   <section class="shell commerce-page">

@@ -1,10 +1,14 @@
 ---
 import Storefront from '../layouts/Storefront.astro';
 import BasketView from '../features/basket/components/BasketView';
+import { readCatalogue } from '../modules/catalogue/server';
+
+export const prerender = false;
+const { products } = await readCatalogue();
 ---
 <Storefront title="Your basket">
   <section class="shell commerce-page">
     <h1>Your basket</h1>
-    <BasketView client:only="react"><p slot="fallback" role="status">Loading your basket…</p></BasketView>
+    <BasketView products={products} client:only="react"><p slot="fallback" role="status">Loading your basket…</p></BasketView>
   </section>
 </Storefront>

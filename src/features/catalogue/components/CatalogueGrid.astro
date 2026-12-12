@@ -1,15 +1,19 @@
 ---
 import ProductCard from './ProductCard.astro';
-import { catalogue, categories } from '../catalogue';
+import type { Product } from '../../../modules/catalogue/shared';
 
-const products = catalogue.list();
+interface Props {
+  products: Product[];
+  categories: { id: string; name: string }[];
+}
+const { products, categories } = Astro.props;
 ---
 <section class="shell catalogue" aria-label="Product catalogue" data-catalogue-filters>
   <form class="filters" aria-label="Filter and sort products" action="/shop/">
     <label>Category
       <select name="category">
         <option value="">All bakes</option>
-        {categories.map(([id, name]) => <option value={id}>{name}</option>)}
+        {categories.map(({ id, name }) => <option value={id}>{name}</option>)}
       </select>
     </label>
     <label>Sort by

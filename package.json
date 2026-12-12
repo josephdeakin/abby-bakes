@@ -6,12 +6,15 @@
     "test": "vitest run",
     "test:integration": "node --env-file-if-exists=.env ./node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts",
     "db:check": "drizzle-kit check --dialect=postgresql --out=./drizzle",
+    "db:generate": "node --env-file-if-exists=.env ./node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file-if-exists=.env ./node_modules/drizzle-kit/bin.cjs migrate",
-    "dev": "astro dev",
+    "db:seed": "node --env-file-if-exists=.env src/modules/catalogue/seed.server.ts",
+    "dev": "node --env-file-if-exists=.env ./node_modules/astro/bin/astro.mjs dev",
     "build": "astro build",
-    "preview": "astro preview",
+    "preview": "node --env-file-if-exists=.env ./node_modules/astro/bin/astro.mjs preview",
+    "start": "node --env-file-if-exists=.env ./dist/server/entry.mjs",
     "check": "astro check",
-    "test:e2e": "playwright test"
+    "test:e2e": "node --env-file-if-exists=.env ./node_modules/@playwright/test/cli.js test"
   },
   "repository": {
     "type": "git",
@@ -22,6 +25,7 @@
   },
   "homepage": "https://github.com/josephdeakin/abby-bakes#readme",
   "dependencies": {
+    "@astrojs/node": "11.1.15",
     "@astrojs/react": "^7.0.1",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.1",

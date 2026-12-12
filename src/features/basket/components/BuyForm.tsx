@@ -1,6 +1,6 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { ShoppingBag } from 'lucide-react';
-import type { Product } from '../../catalogue/catalogue';
+import type { Product } from '../../../modules/catalogue/shared';
 import { money } from '../../../lib/money';
 import { addItem, maxQuantity } from '../basket';
 import { basketStore } from '../store';
@@ -20,7 +20,7 @@ export default function BuyForm({ product }: { product: Product }) {
     event.preventDefault();
     try {
       const boxCount = Number(quantity);
-      const next = addItem(basketStore.get(), { slug: product.slug, variantId: variant.id, quantity: boxCount });
+      const next = addItem(basketStore.get(), { slug: product.slug, variantId: variant.id, quantity: boxCount }, [product]);
       if (!next) {
         setAdded(false);
         setFeedback(`Choose up to ${maxQuantity} boxes of this size in total.`);

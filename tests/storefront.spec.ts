@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { eq } from 'drizzle-orm';
+import { products, variants } from '../src/modules/catalogue/schema';
+import { connectTestDatabase } from './test-database';
 
 test('shop, adjust the basket and complete a delivery demo order', async ({ page }) => {
   const errors: string[] = [];
@@ -74,11 +77,55 @@ test('mobile navigation responds to keyboard and links', async ({ page }) => {
   await expect(page).toHaveURL(/\/shop\/$/);
 });
 
+test('unpublished products are absent from browse pages and return a 404', async ({ page }) => {
+  const db = await connectTestDatabase();
+  const slug = `test-draft-${crypto.randomUUID()}`;
+  const name = 'Unpublished test bake';
+  try {
+    await db.transaction(async (tx) => {
+      await tx.insert(products).values({
+        slug,
+        name,
+        categoryId: 'cookies',
+        description: 'Test fixture',
+        images: [{ src: '/images/cookies.webp', alt: 'Cookies', width: 512, height: 512 }],
+      });
+      await tx.insert(variants).values({
+        productSlug: slug, id: 'four', name: 'Box of 4', price: 1200, availability: 'available',
+      });
+    });
+
+    for (const route of ['/', '/shop/']) {
+      await page.goto(route);
+      await expect(page.getByRole('heading', { name })).toHaveCount(0);
+      await expect(page.locator(`a[href="/shop/${slug}/"]`)).toHaveCount(0);
+    }
+    const response = await page.goto(`/shop/${slug}/`);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  } finally {
+    try {
+      await db.transaction(async (tx) => {
+        await tx.delete(variants).where(eq(variants.productSlug, slug));
+        await tx.delete(products).where(eq(products.slug, slug));
+      });
+    } finally {
+      await db.$client.end();
+    }
+  }
+});
+
 test('handles direct confirmation, empty basket, sold out products and an empty filter', async ({ page }) => {
   await page.goto('/order/confirmation/');
   await expect(page.getByRole('heading', { name: 'No demo order found' })).toBeVisible();
   await page.goto('/basket/');
   await expect(page.getByRole('heading', { name: 'Your basket is empty' })).toBeVisible();
+  await page.evaluate(() => localStorage.setItem('abby-bakes:basket:v1', JSON.stringify([
+    { slug: 'unavailable-product', variantId: 'four', quantity: 1 },
+  ])));
+  await page.reload();
+  await page.getByRole('button', { name: 'Remove unavailable items' }).click();
+  await expect(page.getByRole('link', { name: 'Basket, 0 items' })).toBeVisible();
   await page.goto('/shop/raspberry-blondies/');
   await expect(page.getByRole('button', { name: 'Sold out' })).toBeDisabled();
   await page.goto('/shop/?category=missing');

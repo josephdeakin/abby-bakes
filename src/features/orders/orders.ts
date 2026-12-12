@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { basketLines, subtotal, type Basket } from '../basket/basket';
 import { checkoutSchema, fulfilmentOptions } from '../checkout/checkout';
+import type { Product } from '../../modules/catalogue/shared';
 
 const orderSchema = z.object({
   reference: z.string().regex(/^AB-DEMO-[A-F0-9]{8}$/),
@@ -14,9 +15,9 @@ const orderSchema = z.object({
 export type Order = z.infer<typeof orderSchema>;
 const key = 'abby-bakes:demo-order:v1';
 
-export function submitDemoOrder(basket: Basket, input: unknown): Order {
+export function submitDemoOrder(basket: Basket, input: unknown, products: readonly Product[]): Order {
   const customer = checkoutSchema.parse(input);
-  const lines = basketLines(basket);
+  const lines = basketLines(basket, products);
   if (!lines.length || lines.length !== basket.length || lines.some(({ variant }) => variant.availability !== 'available')) {
     throw new Error('Review your basket before placing the demo order.');
   }

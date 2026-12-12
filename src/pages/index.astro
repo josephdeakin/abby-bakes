@@ -2,9 +2,10 @@
 import Storefront from '../layouts/Storefront.astro';
 import ProductCard from '../features/catalogue/components/ProductCard.astro';
 import { ArrowRight } from '@lucide/astro';
-import { catalogue, categories } from '../features/catalogue/catalogue';
+import { readCatalogue } from '../modules/catalogue/server';
 
-const products = catalogue.list();
+export const prerender = false;
+const { products, categories } = await readCatalogue();
 ---
 <Storefront image="/images/hero-960.webp">
   <section class="hero" data-enter aria-labelledby="hero-heading">
@@ -29,7 +30,7 @@ const products = catalogue.list();
     <div class="wrap">
       <h2 id="counter-heading">The bakery menu</h2>
       <nav class="category-links" aria-label="Shop by category">
-        {categories.map(([id, name]) => <a href={`/shop/?category=${id}`}>{name}</a>)}
+        {categories.map(({ id, name }) => <a href={`/shop/?category=${id}`}>{name}</a>)}
       </nav>
       <div class="product-grid">
         {products.map((product) => (

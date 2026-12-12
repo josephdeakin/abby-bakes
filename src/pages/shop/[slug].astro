@@ -3,22 +3,21 @@ import Storefront from '../../layouts/Storefront.astro';
 import ProductCard from '../../features/catalogue/components/ProductCard.astro';
 import BuyForm from '../../features/basket/components/BuyForm';
 import ProductGallery from '../../features/catalogue/components/ProductGallery.astro';
-import { catalogue, categoryNames, type Product } from '../../features/catalogue/catalogue';
+import { readCatalogue } from '../../modules/catalogue/server';
 import { ChevronRight } from '@lucide/astro';
 
-export function getStaticPaths() {
-  return catalogue.list().map((product) => ({ params: { slug: product.slug }, props: { product } }));
-}
+export const prerender = false;
 
-interface Props { product: Product }
-const { product } = Astro.props;
-const related = catalogue.list().filter(({ slug }) => slug !== product.slug);
+const { products } = await readCatalogue();
+const product = products.find(({ slug }) => slug === Astro.params.slug);
+if (!product) return Astro.rewrite('/404');
+const related = products.filter(({ slug }) => slug !== product.slug);
 ---
 <Storefront title={product.name} description={product.description} image={product.images[0].src}>
   <div class="shell product-page">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
       <a href="/shop/">Shop</a><ChevronRight size={14} aria-hidden="true" />
-      <a href={`/shop/?category=${product.category}`}>{categoryNames[product.category]}</a>
+      <a href={`/shop/?category=${product.category}`}>{product.categoryName}</a>
     </nav>
     <div class="product-layout">
       <ProductGallery images={product.images} />
