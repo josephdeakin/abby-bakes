@@ -2,16 +2,42 @@
 import Storefront from '../layouts/Storefront.astro';
 import CheckoutView from '../features/checkout/components/CheckoutView';
 import { ArrowLeft } from '@lucide/astro';
+import { rejectLiveCheckout } from '../modules/checkout/server';
 import { readCatalogue } from '../modules/catalogue/server';
+import { readFulfilmentOptions } from '../modules/fulfilment/server';
+import { stripeTestModeConfigured } from '../modules/payments/server';
 
 export const prerender = false;
+if (Astro.request.method === 'POST') return rejectLiveCheckout(Astro.request);
 const { products } = await readCatalogue();
+const methods = await readFulfilmentOptions();
+const paymentEnabled = stripeTestModeConfigured();
+const paymentCancelled =
+  Astro.url.searchParams.get('payment_cancelled') === '1';
 ---
+
 <Storefront title="Checkout" checkout>
   <section class="shell commerce-page">
-    <a href="/basket/" class="text-link back-link"><ArrowLeft size={16} aria-hidden="true" /> Back to basket</a>
+    <a href="/basket/" class="text-link back-link">
+      <ArrowLeft size={16} aria-hidden="true" /> Back to basket
+    </a>
     <h1>Checkout</h1>
-    <p class="demo-note">This is a demo. Use sample contact details. No payment will be taken.</p>
-    <CheckoutView products={products} client:only="react"><p slot="fallback" role="status">Loading checkout…</p></CheckoutView>
+    <p class="demo-note">
+      {paymentCancelled
+        ? 'Stripe Checkout was cancelled. Your basket is still here; you can retry or change its contents.'
+        : paymentEnabled
+          ? 'Stripe test mode is enabled for this preview. No live payment can be taken.'
+          : 'This is a demo. Use sample contact details. No payment will be taken.'}
+    </p>
+    <CheckoutView
+      products={products}
+      methods={methods}
+      {paymentEnabled}
+      client:only="react"
+    >
+      <p slot="fallback" role="status">
+        Loading checkout…
+      </p>
+    </CheckoutView>
   </section>
 </Storefront>

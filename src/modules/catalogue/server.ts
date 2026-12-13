@@ -1,6 +1,9 @@
-import { eq } from 'drizzle-orm';
-import { z } from 'zod';
-import { getDatabase } from '../../infrastructure/db/connection.server.ts';
+import { and, eq, inArray } from 'drizzle-orm';
+import {
+  getDatabase,
+  type DatabaseTransaction,
+} from '../../infrastructure/db/connection.server.ts';
+import { imageGallery } from './images.server.ts';
 import { categories, products, variants } from './schema.ts';
 import type { Product, Variant } from './shared.ts';
 
@@ -9,19 +12,12 @@ type PublishedProduct = Omit<Product, 'variants'> & {
   variants: [Variant, ...Variant[]];
 };
 
-const image = z.object({
-  src: z.string().min(1),
-  alt: z.string(),
-  width: z.number().int().positive(),
-  height: z.number().int().positive(),
-});
-const imageGallery = z.tuple([image], image);
-
 export async function readCatalogue(db = getDatabase()) {
   const [categoryRows, rows] = await Promise.all([
     db
       .select({ id: categories.id, name: categories.name })
       .from(categories)
+      .where(eq(categories.archived, false))
       .orderBy(categories.position, categories.id),
     db
       .select({
@@ -32,7 +28,13 @@ export async function readCatalogue(db = getDatabase()) {
       .from(products)
       .innerJoin(categories, eq(products.categoryId, categories.id))
       .innerJoin(variants, eq(products.slug, variants.productSlug))
-      .where(eq(products.published, true))
+      .where(
+        and(
+          eq(products.published, true),
+          eq(categories.archived, false),
+          eq(variants.archived, false),
+        ),
+      )
       .orderBy(
         products.position,
         products.slug,
@@ -74,3 +76,48 @@ export async function readCatalogue(db = getDatabase()) {
 
   return { categories: categoryRows, products: [...published.values()] };
 }
+
+export async function resolveBasketVariants(
+  requested: readonly { slug: string; variantId: string }[],
+  db: ReturnType<typeof getDatabase> | DatabaseTransaction = getDatabase(),
+  lockRows = false,
+) {
+  const slugs = [...new Set(requested.map(({ slug }) => slug))];
+  if (!slugs.length) return [];
+  const query = db
+    .select({
+      slug: products.slug,
+      productName: products.name,
+      published: products.published,
+      productArchived: products.archived,
+      categoryArchived: categories.archived,
+      variantId: variants.id,
+      variantName: variants.name,
+      price: variants.price,
+      availability: variants.availability,
+      variantArchived: variants.archived,
+    })
+    .from(products)
+    .innerJoin(categories, eq(products.categoryId, categories.id))
+    .innerJoin(variants, eq(products.slug, variants.productSlug))
+    .where(inArray(products.slug, slugs));
+  return lockRows ? query.for('update') : query;
+}
+
+export {
+  changeCatalogue,
+  readAdminCatalogue,
+  readAdminProduct,
+  previewImageOptions,
+  uploadProductImage,
+} from './manage.server.ts';
+
+export { readProductImage } from './images.server.ts';
+export { maxProductImages, productImageList } from './images.server.ts';
+
+export {
+  foodProductKey,
+  hasApprovedFoodInformation,
+  readAdminFoodInformation,
+  readPublishedFoodInformation,
+} from './food.server.ts';

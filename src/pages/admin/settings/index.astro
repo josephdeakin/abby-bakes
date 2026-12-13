@@ -1,0 +1,92 @@
+---
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import Admin from '../../../layouts/Admin.astro';
+import { readBusinessSettings } from '../../../modules/settings/server';
+
+export const prerender = false;
+const settings = await readBusinessSettings();
+const state = Astro.url.searchParams.get('state');
+---
+
+<Admin title="Business settings" workspace>
+  <VStack as="section" gap={5} width="100%" maxWidth="53rem" hAlign="stretch">
+    <Heading level={1} className="admin-page-title">
+      Business settings
+    </Heading>
+    {state === 'saved' && (
+      <section role="status">
+        <Banner status="success" title="Changes saved" />
+      </section>
+    )}
+    {state === 'invalid' && (
+      <Text as="p" color="accent">
+        Check the contact details and try again.
+      </Text>
+    )}
+    <Text as="p">
+      Add verified contact details when they are available. Empty fields are not
+      shown publicly. GBP and Europe/London are fixed application settings.
+    </Text>
+    <Card padding={5}>
+      <VStack as="section" gap={4} hAlign="stretch">
+        <form
+          class="admin-production-filters"
+          action="/admin/settings/change/"
+          method="post"
+        >
+          <Heading level={2}>Public contact details</Heading>
+          <label for="contactEmail">Contact email</label>
+          <input
+            id="contactEmail"
+            name="contactEmail"
+            type="email"
+            maxlength="254"
+            value={settings.contactEmail ?? ''}
+          />
+          <label for="contactPhone">Contact telephone</label>
+          <input
+            id="contactPhone"
+            name="contactPhone"
+            type="tel"
+            maxlength="40"
+            value={settings.contactPhone ?? ''}
+          />
+          <label for="contactAddress">Public contact address</label>
+          <textarea
+            id="contactAddress"
+            name="contactAddress"
+            maxlength="300"
+            rows="3"
+          >{settings.contactAddress ?? ''}</textarea>
+          <Heading level={2}>Storefront availability</Heading>
+          <label for="storefrontAvailable">
+            Preview storefront is available
+          </label>
+          <select id="storefrontAvailable" name="storefrontAvailable">
+            <option value="true" selected={settings.storefrontAvailable}>
+              Available
+            </option>
+            <option value="false" selected={!settings.storefrontAvailable}>
+              Temporarily unavailable
+            </option>
+          </select>
+          <Text as="p">
+            This controls preview checkout availability only. Live ordering and
+            payments remain disabled.
+          </Text>
+          <Button
+            label="Save business settings"
+            type="submit"
+            size="lg"
+            variant="primary"
+          />
+        </form>
+      </VStack>
+    </Card>
+  </VStack>
+</Admin>

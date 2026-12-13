@@ -1,7 +1,10 @@
 ---
 import Storefront from '../../layouts/Storefront.astro';
 import Confirmation from '../../features/orders/components/Confirmation';
+
+export const prerender = false;
 ---
+
 <Storefront title="Demo order confirmation" checkout>
   <section class="shell commerce-page">
     <h1>Order confirmation</h1>

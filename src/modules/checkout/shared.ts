@@ -1,0 +1,62 @@
+import { z } from 'zod';
+import {
+  fulfilmentIdSchema,
+  fulfilmentIds,
+  postcodeSchema,
+  type FulfilmentId,
+} from '../fulfilment/shared.ts';
+
+export const fulfilmentOptions = {
+  collection: {
+    id: 'collection',
+    addressRequired: false,
+    phoneRequired: false,
+  },
+  local: { id: 'local', addressRequired: true, phoneRequired: true },
+  postage: { id: 'postage', addressRequired: true, phoneRequired: false },
+} as const;
+export type FulfilmentOption = FulfilmentId;
+
+export const customerSchema = z.object({
+  name: z.string().trim().min(2, 'Enter your full name.').max(120),
+  email: z
+    .string()
+    .trim()
+    .pipe(z.email('Enter a valid email address.'))
+    .pipe(z.string().max(254)),
+  phone: z
+    .string()
+    .trim()
+    .refine(
+      (value) => !value || /^[+\d][\d ()-]{6,23}$/.test(value),
+      'Enter a valid telephone number.',
+    ),
+});
+export type CustomerDetails = z.infer<typeof customerSchema>;
+export const addressSchema = z.object({
+  address: z.string().trim().min(1, 'Enter your street address.').max(160),
+  city: z.string().trim().min(1, 'Enter your town or city.').max(100),
+  postcode: postcodeSchema,
+});
+
+const collectionSchema = customerSchema.extend({
+  fulfilment: z.literal('collection'),
+});
+const localSchema = customerSchema.extend({
+  fulfilment: z.literal('local'),
+  phone: customerSchema.shape.phone.pipe(
+    z.string().min(1, 'Enter a telephone number for delivery.'),
+  ),
+  ...addressSchema.shape,
+});
+const postageSchema = customerSchema.extend({
+  fulfilment: z.literal('postage'),
+  ...addressSchema.shape,
+});
+export const checkoutSchema = z.discriminatedUnion('fulfilment', [
+  collectionSchema,
+  localSchema,
+  postageSchema,
+]);
+
+export { fulfilmentIdSchema, fulfilmentIds };

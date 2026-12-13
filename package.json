@@ -14,7 +14,8 @@
     "preview": "node --env-file-if-exists=.env ./node_modules/astro/bin/astro.mjs preview",
     "start": "node --env-file-if-exists=.env ./dist/server/entry.mjs",
     "check": "astro check",
-    "test:e2e": "node --env-file-if-exists=.env ./node_modules/@playwright/test/cli.js test"
+    "test:e2e": "node --env-file-if-exists=.env ./node_modules/@playwright/test/cli.js test",
+    "admin:provision": "node --env-file-if-exists=.env src/modules/identity/provision.server.ts"
   },
   "repository": {
     "type": "git",
@@ -27,26 +28,38 @@
   "dependencies": {
     "@astrojs/node": "11.1.15",
     "@astrojs/react": "^7.0.1",
+    "@astryxdesign/core": "0.7.20",
+    "@astryxdesign/theme-neutral": "0.7.20",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.1",
     "@lucide/astro": "^1.89.0",
     "@nanostores/persistent": "^1.3.5",
     "@nanostores/react": "^2.0.1",
+    "@stylexjs/stylex": "0.19.2",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.14",
+    "better-auth": "1.7.30",
     "drizzle-orm": "0.45.4",
     "lucide-react": "^1.89.0",
     "nanostores": "^1.5.5",
     "pg": "8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sharp": "0.35.6",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"
   },
   "private": true,
+  "overrides": {
+    "css-what": "^8.1.0",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.12"
+    }
+  },
   "type": "module",
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@astryxdesign/cli": "0.7.20",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.4",

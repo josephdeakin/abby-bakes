@@ -1,17 +1,17 @@
 # Storefront visual QA
 
-Chromium rendered each primary route at 320, 375, 390, 768, 820, 1024, 1440 and 1920px. The Playwright visual suite captured 48 full-page screenshots and checked the rendered pages for broken images, JavaScript exceptions and horizontal overflow. The checkout and confirmation captures use a sample UK postage order.
+Chromium rendered each primary route at 320, 375, 390, 768, 820, 1024, 1440 and 1920px. The Playwright visual suite captured 48 full-page screenshots and checked the rendered pages for broken images, JavaScript exceptions and horizontal overflow. Checkout and confirmation use a sample collection time from the preview schedule. Delivery and postage are disabled until the business confirms its fulfilment model.
 
-| Route | Desktop | Mobile |
-| --- | --- | --- |
-| Landing | [1440px](screenshots/home-1440.webp) | [390px](screenshots/home-390.webp) |
-| Catalogue | [1440px](screenshots/catalogue-1440.webp) | [390px](screenshots/catalogue-390.webp) |
-| Product | [1440px](screenshots/product-1440.webp) | [390px](screenshots/product-390.webp) |
-| Basket | [1440px](screenshots/basket-1440.webp) | [390px](screenshots/basket-390.webp) |
-| Checkout | [1440px](screenshots/checkout-1440.webp) | [390px](screenshots/checkout-390.webp) |
+| Route        | Desktop                                      | Mobile                                     |
+| ------------ | -------------------------------------------- | ------------------------------------------ |
+| Landing      | [1440px](screenshots/home-1440.webp)         | [390px](screenshots/home-390.webp)         |
+| Catalogue    | [1440px](screenshots/catalogue-1440.webp)    | [390px](screenshots/catalogue-390.webp)    |
+| Product      | [1440px](screenshots/product-1440.webp)      | [390px](screenshots/product-390.webp)      |
+| Basket       | [1440px](screenshots/basket-1440.webp)       | [390px](screenshots/basket-390.webp)       |
+| Checkout     | [1440px](screenshots/checkout-1440.webp)     | [390px](screenshots/checkout-390.webp)     |
 | Confirmation | [1440px](screenshots/confirmation-1440.webp) | [390px](screenshots/confirmation-390.webp) |
 
-The homepage hero ends at the opening fold, with the shopping link and photograph visible. Portrait tablets and phones stack the copy above the image. Category links sit on the same grid as the product cards. The fulfilment panel explains the three demo options and links back to the shop. The product gallery, basket summary and delivery fields stack on phones.
+The homepage hero ends at the opening fold, with the shopping link and photograph visible. Portrait tablets and phones stack the copy above the image. Category links sit on the same grid as the product cards. The fulfilment panel presents enabled preview options and links back to the shop. The product gallery, basket summary and collection checkout fields stack on phones.
 
 Automated axe scans reported no violations in the selected WCAG rules across the primary routes and the populated mobile checkout. Keyboard tests cover the mobile menu, Escape and gallery controls. The browser review used Chromium. Cross-browser and assistive technology testing and real-user performance measurements remain open.
 

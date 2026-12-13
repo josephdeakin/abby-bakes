@@ -1,0 +1,62 @@
+---
+import { Banner } from '@astryxdesign/core/Banner';
+import { Text } from '@astryxdesign/core/Text';
+import CataloguePage from '../../../../../features/admin/catalogue/CataloguePage.astro';
+import ProductImageManager from '../../../../../features/admin/catalogue/ProductImageManager';
+import {
+  maxProductImages,
+  productImageList,
+  readAdminProduct,
+} from '../../../../../modules/catalogue/server';
+
+export const prerender = false;
+const slug = Astro.params.slug ?? '';
+const product = await readAdminProduct(slug);
+const images = product ? productImageList.safeParse(product.images) : null;
+if (!product) Astro.response.status = 404;
+const uploaded = Astro.url.searchParams.get('uploaded') === '1';
+const saved = Astro.url.searchParams.get('saved') === '1';
+const back = {
+  href: product
+    ? `/admin/catalogue/products/${encodeURIComponent(product.slug)}/`
+    : '/admin/catalogue/',
+  label: product ? 'Back to product' : 'Back to catalogue',
+};
+---
+
+<CataloguePage
+  title={product ? `${product.name} images` : 'Product not found'}
+  {back}
+>
+  {product ? (
+    <>
+      <Text as="p">
+        {product.archived
+          ? 'Archived product'
+          : product.published
+            ? 'Published in demo shop'
+            : 'Draft product'}
+      </Text>
+      {uploaded && <Banner status="success" title="Product image uploaded." />}
+      {saved && (
+        <Banner status="success" title="Product image changes saved." />
+      )}
+      {images?.success ? (
+        <ProductImageManager
+          client:load
+          slug={product.slug}
+          images={images.data}
+          published={product.published}
+          maxImages={maxProductImages}
+        />
+      ) : (
+        <Banner
+          status="error"
+          title="The product image list needs review before it can be edited."
+        />
+      )}
+    </>
+  ) : (
+    <Banner status="error" title="This product could not be found." />
+  )}
+</CataloguePage>

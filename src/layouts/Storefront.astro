@@ -5,6 +5,7 @@ import '@fontsource-variable/fraunces/wght-italic.css';
 import '../styles/storefront.css';
 import StorefrontHeader from './StorefrontHeader.astro';
 import StorefrontFooter from './StorefrontFooter.astro';
+import { readBusinessSettings } from '../modules/settings/server';
 
 interface Props {
   title?: string;
@@ -18,38 +19,65 @@ const {
   image = '/images/cookies.webp',
   checkout = false,
 } = Astro.props;
-const pageTitle = title ? `${title} | Abby Bakes` : 'Abby Bakes | Cookies, Brownies & Treat Boxes';
+const pageTitle = title
+  ? `${title} | Abby Bakes`
+  : 'Abby Bakes | Cookies, Brownies & Treat Boxes';
 const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
 const home = path === '/';
+const businessSettings = await readBusinessSettings();
 ---
+
 <!doctype html>
 <html lang="en-GB" data-type="product">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="page-type" content="product" />
-  <meta name="site-kind" content="other" />
-  <meta name="theme-color" content="#fff9f2" />
-  <meta name="description" content={description} />
-  {checkout && <meta name="robots" content="noindex" />}
-  {canonical && <link rel="canonical" href={canonical} />}
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content={pageTitle} />
-  <meta property="og:description" content={description} />
-  {canonical && <meta property="og:url" content={canonical} />}
-  <meta property="og:image" content={new URL(image, Astro.site ?? Astro.url)} />
-  <title>{pageTitle}</title>
-  {home && (
-    <>
-      <script is:inline>document.documentElement.classList.add('m-enter');</script>
-      <script is:inline type="module" src="/assets/moments/moments.js"></script>
-    </>
-  )}
-</head>
-<body class:list={[{ 'home-page': home }]}>
-  <StorefrontHeader checkout={checkout} inShop={path.startsWith('/shop')} />
-  <main id="main"><slot /></main>
-  <StorefrontFooter closing={Astro.slots.has('closing')}><slot name="closing" /></StorefrontFooter>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="page-type" content="product" />
+    <meta name="site-kind" content="other" />
+    <meta name="theme-color" content="#fff9f2" />
+    <meta name="description" content={description} />
+    {checkout && <meta name="robots" content="noindex" />}
+    {checkout && <meta name="referrer" content="no-referrer" />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta
+      property="og:image"
+      content={new URL(image, Astro.site ?? Astro.url)}
+    />
+    <title>{pageTitle}</title>
+    {home && (
+      <>
+        <script is:inline>
+          document.documentElement.classList.add('m-enter');
+        </script>
+        <script
+          is:inline
+          type="module"
+          src="/assets/moments/moments.js"
+        ></script>
+      </>
+    )}
+  </head>
+  <body class:list={[{ 'home-page': home }]}>
+    <StorefrontHeader checkout={checkout} inShop={path.startsWith('/shop')} />
+    <main id="main">
+      <slot />
+    </main>
+    {!businessSettings.storefrontAvailable && (
+      <p class="demo-note" role="status">
+        The storefront is temporarily unavailable. You can browse the sample
+        catalogue, but checkout is paused.
+      </p>
+    )}
+    <StorefrontFooter
+      closing={Astro.slots.has('closing')}
+      settings={businessSettings}
+    >
+      <slot name="closing" />
+    </StorefrontFooter>
+  </body>
 </html>

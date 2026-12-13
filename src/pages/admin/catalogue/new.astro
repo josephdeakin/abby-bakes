@@ -1,0 +1,35 @@
+---
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import CataloguePage from '../../../features/admin/catalogue/CataloguePage.astro';
+import ProductDetails from '../../../features/admin/catalogue/ProductDetails.astro';
+import {
+  previewImageOptions,
+  readAdminCatalogue,
+} from '../../../modules/catalogue/server';
+
+export const prerender = false;
+const { categories } = await readAdminCatalogue();
+const active = categories
+  .filter(({ archived }) => !archived)
+  .map(({ id, name }) => ({ value: id, label: name }));
+const back = { href: '/admin/catalogue/', label: 'Back to catalogue' };
+---
+
+<CataloguePage title="New product" {back}>
+  {active.length ? (
+    <ProductDetails categories={active} galleries={previewImageOptions} />
+  ) : (
+    <>
+      <Banner
+        status="info"
+        title="Create a category before adding a product."
+      />
+      <Button
+        href="/admin/catalogue/categories/"
+        label="Manage categories"
+        size="lg"
+      />
+    </>
+  )}
+</CataloguePage>

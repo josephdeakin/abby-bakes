@@ -1,0 +1,152 @@
+---
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import ProductionWorksheet from '../../features/admin/production/ProductionWorksheet';
+import Admin from '../../layouts/Admin.astro';
+import { londonBusinessDate } from '../../modules/fulfilment/server';
+import { listAcceptedProductionLines } from '../../modules/orders/server';
+import {
+  buildDailyProductionWorksheet,
+  readDailyProductionCapacity,
+} from '../../modules/production/server';
+
+export const prerender = false;
+const requestedDate = Astro.url.searchParams.get('date');
+const businessDate = requestedDate ?? londonBusinessDate(new Date());
+const lines = await listAcceptedProductionLines(
+  Astro.request.headers,
+  businessDate,
+);
+if (lines === null) return Astro.redirect('/admin/sign-in/');
+const result = buildDailyProductionWorksheet(businessDate, lines ?? []);
+const capacity = await readDailyProductionCapacity(
+  Astro.request.headers,
+  businessDate,
+);
+if (capacity === null) return Astro.redirect('/admin/sign-in/');
+const capacityState = Astro.url.searchParams.get('capacity');
+const invalidDate = !result.ok;
+const dateLabel = result.ok
+  ? new Intl.DateTimeFormat('en-GB', {
+      dateStyle: 'full',
+      timeZone: 'Europe/London',
+    }).format(new Date(`${result.businessDate}T12:00:00.000Z`))
+  : '';
+---
+
+<Admin title="Production" workspace>
+  <VStack as="section" gap={5} width="100%" hAlign="stretch">
+    <Heading level={1} className="admin-page-title">
+      Production
+    </Heading>
+    <Text as="p">
+      Demonstration worksheet for accepted sample orders. Each catalogue variant
+      counts as one ordered unit; this is not a recipe yield or a confirmed
+      capacity measure.
+    </Text>
+    <Card padding={4}>
+      <form
+        class="admin-production-filters"
+        method="get"
+        action="/admin/production/"
+      >
+        <label for="production-date">Production date</label>
+        <input
+          id="production-date"
+          name="date"
+          type="date"
+          value={businessDate}
+          required
+        />
+        <Button
+          label="Show worksheet"
+          type="submit"
+          size="lg"
+          variant="primary"
+        />
+      </form>
+    </Card>
+    {invalidDate ? (
+      <Text as="p" color="accent">
+        Choose a valid production date.
+      </Text>
+    ) : (
+      <>
+        {capacityState === 'saved' && (
+          <Text as="p">Demonstration limit saved.</Text>
+        )}
+        {capacityState === 'below-allocated' && (
+          <Text as="p" color="accent">
+            The limit cannot be lower than reserved and confirmed units.
+          </Text>
+        )}
+        {capacityState === 'invalid' && (
+          <Text as="p" color="accent">
+            Enter a valid daily limit.
+          </Text>
+        )}
+        <Card padding={4}>
+          <VStack gap={3} hAlign="stretch">
+            <Heading level={2}>Demonstration daily limit</Heading>
+            <Text>
+              Illustrative only. Confirm the production unit and daily capacity
+              before any commercial ordering.
+            </Text>
+            <Text>
+              {capacity?.reservedUnits} reserved · {capacity?.confirmedUnits}{' '}
+              confirmed ·{' '}
+              {capacity
+                ? capacity.dailyLimit -
+                  capacity.reservedUnits -
+                  capacity.confirmedUnits
+                : 0}{' '}
+              available
+            </Text>
+            <form
+              class="admin-production-filters"
+              method="post"
+              action="/admin/production/change/"
+            >
+              <input type="hidden" name="businessDate" value={businessDate} />
+              <label for="daily-limit">
+                Maximum ordered units for this date
+              </label>
+              <input
+                id="daily-limit"
+                name="dailyLimit"
+                type="number"
+                min={
+                  capacity
+                    ? capacity.reservedUnits + capacity.confirmedUnits
+                    : 0
+                }
+                max="10000"
+                value={capacity?.dailyLimit}
+                required
+              />
+              <Button
+                label="Save demonstration limit"
+                type="submit"
+                size="lg"
+                variant="secondary"
+              />
+            </form>
+          </VStack>
+        </Card>
+        <Heading level={2}>{dateLabel}</Heading>
+        <Card padding={4}>
+          <VStack gap={3} hAlign="stretch">
+            <Text weight="semibold">
+              {result.totalUnits} ordered units across {result.rows.length}{' '}
+              product variants
+            </Text>
+            <ProductionWorksheet rows={result.rows} />
+          </VStack>
+        </Card>
+      </>
+    )}
+  </VStack>
+</Admin>

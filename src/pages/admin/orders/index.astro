@@ -1,0 +1,104 @@
+---
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import OrderList from '../../../features/admin/orders/OrderList';
+import Admin from '../../../layouts/Admin.astro';
+import { orderStatuses } from '../../../modules/orders/shared';
+import { listAdminOrders } from '../../../modules/orders/server';
+
+export const prerender = false;
+const filterStatus = Astro.url.searchParams.get('status') || undefined;
+const query = Astro.url.searchParams.get('q') || undefined;
+const from = Astro.url.searchParams.get('from') || undefined;
+const to = Astro.url.searchParams.get('to') || undefined;
+const result = await listAdminOrders(Astro.request.headers, {
+  status: filterStatus,
+  query,
+  from,
+  to,
+});
+if (result === null) return Astro.redirect('/admin/sign-in/');
+const missing = Astro.url.searchParams.get('missing') === '1';
+const statusLabels = {
+  pending: 'Pending',
+  accepted: 'Accepted',
+  ready: 'Ready',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+---
+
+<Admin title="Orders" workspace>
+  <VStack as="section" gap={5} width="100%" hAlign="stretch">
+    <Heading level={1} className="admin-page-title">
+      Orders
+    </Heading>
+    <Text as="p">
+      Sample orders are unpaid previews. No payment or fulfilment is triggered
+      here.
+    </Text>
+    {missing && (
+      <Text as="p" color="accent">
+        That order could not be found.
+      </Text>
+    )}
+    <Card padding={5}>
+      <form class="admin-order-filters" method="get" action="/admin/orders/">
+        <label>
+          Search orders
+          <input
+            name="q"
+            type="search"
+            value={query ?? ''}
+            placeholder="Reference, customer or email"
+          />
+        </label>
+        <label>
+          Status
+          <select name="status">
+            <option value="" selected={!filterStatus}>
+              All statuses
+            </option>
+            {orderStatuses.map((value) => (
+              <option value={value} selected={filterStatus === value}>
+                {statusLabels[value]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Placed from
+          <input name="from" type="date" value={from ?? ''} />
+        </label>
+        <label>
+          Placed to
+          <input name="to" type="date" value={to ?? ''} />
+        </label>
+        <Button
+          label="Filter orders"
+          type="submit"
+          size="lg"
+          variant="primary"
+        />
+      </form>
+    </Card>
+    {result.invalidFilter && (
+      <Text as="p" color="accent">
+        The filters were invalid. Review the date range and try again.
+      </Text>
+    )}
+    <Text as="p" type="supporting">
+      Showing up to 100 matching orders.
+    </Text>
+    <Card padding={4}>
+      {result.orders.length ? (
+        <OrderList orders={result.orders} />
+      ) : (
+        <Text as="p">No orders match these filters.</Text>
+      )}
+    </Card>
+  </VStack>
+</Admin>

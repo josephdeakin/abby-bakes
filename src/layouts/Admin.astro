@@ -1,0 +1,41 @@
+---
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/fraunces/wght-italic.css';
+import '../features/admin/admin.css';
+import AdminWorkspace from '../features/admin/AdminWorkspace';
+
+interface Props {
+  title: string;
+  workspace?: boolean;
+}
+
+const { title, workspace = false } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content={
+        workspace
+          ? 'width=device-width, initial-scale=1, viewport-fit=cover'
+          : 'width=device-width, initial-scale=1'
+      }
+    />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>{title} | Abby Bakes</title>
+  </head>
+  <body class="admin-body">
+    {workspace ? (
+      <AdminWorkspace client:load currentRoute={Astro.routePattern}>
+        <slot />
+      </AdminWorkspace>
+    ) : (
+      <main class="admin-main">
+        <slot />
+      </main>
+    )}
+  </body>
+</html>

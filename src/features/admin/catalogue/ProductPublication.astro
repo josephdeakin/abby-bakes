@@ -1,0 +1,50 @@
+---
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import CatalogueForm from './CatalogueForm';
+
+interface Props {
+  slug: string;
+  published: boolean;
+  archived: boolean;
+}
+const { slug, published, archived } = Astro.props;
+---
+
+<Card padding={5}>
+  <VStack gap={4} hAlign="stretch">
+    <Heading level={2}>Demo publication</Heading>
+    <Text as="p">
+      Published products appear in the demo shop. Checkout remains simulated.
+    </Text>
+    {archived ? (
+      <CatalogueForm
+        client:load
+        operation="restore-product"
+        label="Restore as draft"
+        fixed={{ slug }}
+        variant="secondary"
+      />
+    ) : (
+      <HStack gap={3} wrap="wrap" align="start">
+        <CatalogueForm
+          client:load
+          operation={published ? 'unpublish-product' : 'publish-product'}
+          label={published ? 'Return to draft' : 'Publish to demo shop'}
+          fixed={{ slug }}
+          variant={published ? 'secondary' : 'primary'}
+        />
+        <CatalogueForm
+          client:load
+          operation="archive-product"
+          label="Archive product"
+          fixed={{ slug }}
+          variant="destructive"
+        />
+      </HStack>
+    )}
+  </VStack>
+</Card>

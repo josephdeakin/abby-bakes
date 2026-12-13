@@ -1,0 +1,2 @@
+CREATE INDEX "fulfilment_allocations_slot_status_idx" ON "fulfilment_allocations" USING btree ("slot_id","status");--> statement-breakpoint
+CREATE INDEX "fulfilment_slots_method_date_start_idx" ON "fulfilment_slots" USING btree ("method_id","business_date","starts_at");

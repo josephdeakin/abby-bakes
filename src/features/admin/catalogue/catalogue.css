@@ -1,0 +1,77 @@
+.catalogue-wrap {
+  overflow-wrap: anywhere;
+}
+
+.catalogue-list .astryx-list-item {
+  min-inline-size: 0;
+}
+
+.catalogue-list :is(a, .astryx-list-item) {
+  min-block-size: 44px;
+}
+
+.admin-shell .admin-field {
+  min-block-size: 44px;
+}
+
+.admin-shell .admin-field :is(input:not([type='hidden']), textarea) {
+  font-size: max(1em, 1rem);
+}
+
+.admin-shell :is(.astryx-selector-option, .astryx-selector-option-row) {
+  min-block-size: 44px;
+}
+
+.food-allergens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--spacing-4);
+  margin-block: var(--spacing-2);
+}
+
+.food-allergen-group {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+}
+
+.food-allergen-group legend {
+  padding-inline: var(--spacing-1);
+  font-weight: 600;
+}
+
+.product-image-list {
+  display: grid;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product-image-item {
+  min-inline-size: 0;
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+}
+
+.product-image-item img {
+  inline-size: 100%;
+  max-inline-size: 10rem;
+  block-size: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+}
+
+.product-image-fields {
+  flex: 1;
+  min-inline-size: min(100%, 18rem);
+}
+
+.admin-shell .astryx-checkbox-input {
+  min-block-size: 44px;
+}

@@ -1,0 +1,43 @@
+---
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import CatalogueList from '../../../features/admin/catalogue/CatalogueList';
+import { Text } from '@astryxdesign/core/Text';
+import { HStack } from '@astryxdesign/core/HStack';
+import CataloguePage from '../../../features/admin/catalogue/CataloguePage.astro';
+import { readAdminCatalogue } from '../../../modules/catalogue/server';
+
+export const prerender = false;
+const { products } = await readAdminCatalogue();
+---
+
+<CataloguePage title="Catalogue">
+  <Text as="p">Manage the products shown in the demo shop.</Text>
+  <HStack gap={2} wrap="wrap">
+    <Button
+      href="/admin/catalogue/new/"
+      label="New product"
+      variant="primary"
+      size="lg"
+    />
+    <Button
+      href="/admin/catalogue/categories/"
+      label="Manage categories"
+      size="lg"
+    />
+  </HStack>
+  <Card padding={4}>
+    {products.length === 0 ? (
+      <Text as="p">The catalogue has no products yet.</Text>
+    ) : (
+      <CatalogueList
+        label="Products"
+        entries={products.map((product) => ({
+          href: `/admin/catalogue/products/${encodeURIComponent(product.slug)}/`,
+          name: product.name,
+          summary: `${product.category} · ${product.archived ? 'Archived' : product.published ? 'Published in demo shop' : 'Draft'}`,
+        }))}
+      />
+    )}
+  </Card>
+</CataloguePage>

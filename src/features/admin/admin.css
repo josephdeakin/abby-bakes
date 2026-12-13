@@ -1,0 +1,211 @@
+.admin-body {
+  --admin-canvas: #fff9f2;
+  --admin-ink: #49332b;
+  --admin-accent: #79352e;
+  --admin-nav-selection: #fcebd2;
+  margin: 0;
+  min-width: 0;
+  background: var(--admin-canvas);
+  color: var(--admin-ink);
+}
+
+.admin-main {
+  min-height: 100svh;
+  box-sizing: border-box;
+  display: grid;
+  align-items: center;
+  padding: clamp(1rem, 4vi, 3rem);
+}
+
+.admin-wordmark {
+  margin: 0;
+  color: var(--admin-accent);
+  font:
+    italic 750 clamp(2rem, 5vi, 2.75rem) / 1 'Fraunces Variable',
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+
+.admin-form {
+  width: 100%;
+}
+
+.admin-main form button,
+.admin-main .admin-field,
+.admin-main .admin-field input,
+.admin-main .admin-return {
+  min-height: 44px;
+}
+
+.admin-main input {
+  font-size: max(1em, 1rem);
+}
+
+.admin-body :is(button, a):focus-visible,
+.admin-field:has(input:focus-visible),
+.admin-error:focus {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 4px;
+}
+
+.admin-return {
+  display: inline-flex;
+  align-items: center;
+}
+
+.admin-shell {
+  min-block-size: 100svh;
+  background: var(--admin-canvas);
+}
+
+.admin-shell .astryx-top-nav {
+  padding-inline: var(--spacing-6);
+}
+
+.admin-shell .admin-wordmark {
+  font-size: clamp(1.375rem, 2.5vi, 1.875rem);
+  white-space: nowrap;
+}
+
+.admin-shell .astryx-heading {
+  margin: 0;
+}
+
+.admin-shell .admin-page-title {
+  color: var(--admin-accent);
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: clamp(1.75rem, 5vi, 2.75rem);
+  line-height: 1.12;
+}
+
+@media (forced-colors: none) {
+  .admin-shell .astryx-side-nav-item[aria-current='page'] {
+    background-color: var(--admin-nav-selection);
+    color: var(--admin-accent);
+  }
+}
+
+.admin-shell :is(button, .astryx-side-nav-item, [role='main'] a) {
+  min-block-size: 44px;
+}
+
+.admin-orders-mobile a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+
+.admin-order-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: end;
+  gap: var(--spacing-4);
+}
+
+.admin-order-filters label {
+  display: grid;
+  gap: var(--spacing-2);
+  color: var(--admin-ink);
+  font-weight: 600;
+}
+
+.admin-order-filters :is(input, select) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding-inline: var(--spacing-3);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-md);
+  background: white;
+  color: var(--admin-ink);
+  font: inherit;
+}
+
+.admin-production-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--spacing-4);
+}
+
+.admin-production-filters label {
+  display: grid;
+  gap: var(--spacing-2);
+  color: var(--admin-ink);
+  font-weight: 600;
+}
+
+.admin-production-filters input {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding-inline: var(--spacing-3);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-md);
+  background: white;
+  color: var(--admin-ink);
+  font: inherit;
+}
+
+.admin-order-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-4);
+}
+
+.admin-orders-mobile {
+  display: none;
+}
+
+.admin-production-mobile {
+  display: none;
+}
+
+.admin-order-actions button {
+  min-block-size: 44px;
+}
+
+.admin-shell :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 48rem) {
+  .admin-order-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-orders-table {
+    display: none;
+  }
+
+  .admin-orders-mobile {
+    display: block;
+  }
+
+  .admin-production-table {
+    display: none;
+  }
+
+  .admin-production-mobile {
+    display: block;
+  }
+
+  .admin-production-filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-production-filters input {
+    inline-size: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-main *,
+  .admin-main *::before,
+  .admin-main *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,69 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import AdminSignIn from '../../features/admin/AdminSignIn';
+import {
+  adminAuthAvailable,
+  adminRedirect,
+  adminResponseHeaders,
+  readAdminSession,
+  signInAdmin,
+} from '../../modules/identity/server';
+
+export const prerender = false;
+
+for (const [key, value] of adminResponseHeaders())
+  Astro.response.headers.set(key, value);
+
+const submitsForm = Astro.request.method === 'POST';
+const wantsJson =
+  submitsForm && Astro.request.headers.get('accept') === 'application/json';
+let available = adminAuthAvailable();
+let error: string | undefined;
+try {
+  if (submitsForm) {
+    const result = await signInAdmin(Astro.request, Astro.clientAddress);
+    if (result.ok) {
+      if (!wantsJson) return adminRedirect('/admin/', result);
+      return new Response(null, {
+        status: 204,
+        headers: adminResponseHeaders(result),
+      });
+    }
+
+    Astro.response.status = result.status;
+    if (result.status === 429) {
+      error = 'Too many sign-in attempts. Wait a minute, then try again.';
+      const retryAfter = result.headers.get('x-retry-after');
+      if (retryAfter) Astro.response.headers.set('retry-after', retryAfter);
+    } else if (result.status === 400 || result.status === 401) {
+      error = 'Check your email address and password, then try again.';
+    } else if (result.status === 403) {
+      error = 'Open the sign-in page directly and try again.';
+    } else {
+      available = false;
+    }
+  } else if (await readAdminSession(Astro.request.headers)) {
+    return adminRedirect('/admin/');
+  }
+} catch (cause) {
+  console.error(
+    'Unable to render administrator sign-in',
+    cause instanceof Error ? cause.name : 'Unexpected error',
+  );
+  available = false;
+}
+if (!available) {
+  Astro.response.status = 503;
+  error = 'Administrator sign-in is unavailable.';
+}
+if (wantsJson) {
+  return Response.json(
+    { error },
+    { status: Astro.response.status, headers: Astro.response.headers },
+  );
+}
+---
+
+<Admin title="Administrator sign-in">
+  <AdminSignIn client:load {error} {available} />
+</Admin>

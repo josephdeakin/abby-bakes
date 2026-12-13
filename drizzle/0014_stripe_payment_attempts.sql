@@ -1,0 +1,21 @@
+CREATE TABLE "stripe_payment_attempts" (
+	"id" text PRIMARY KEY NOT NULL,
+	"order_id" text NOT NULL,
+	"idempotency_key" text NOT NULL,
+	"provider_session_id" text,
+	"checkout_url" text,
+	"status" text DEFAULT 'creating' NOT NULL,
+	"amount_pence" integer NOT NULL,
+	"currency" text DEFAULT 'gbp' NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "stripe_payment_attempts_idempotency_key_unique" UNIQUE("idempotency_key"),
+	CONSTRAINT "stripe_payment_attempts_order_id_unique" UNIQUE("order_id"),
+	CONSTRAINT "stripe_payment_attempts_session_id_unique" UNIQUE("provider_session_id"),
+	CONSTRAINT "stripe_payment_attempts_status" CHECK ("stripe_payment_attempts"."status" in ('creating', 'open', 'failed')),
+	CONSTRAINT "stripe_payment_attempts_amount" CHECK ("stripe_payment_attempts"."amount_pence" > 0),
+	CONSTRAINT "stripe_payment_attempts_currency" CHECK ("stripe_payment_attempts"."currency" = 'gbp'),
+	CONSTRAINT "stripe_payment_attempts_test_session" CHECK ("stripe_payment_attempts"."provider_session_id" is null or "stripe_payment_attempts"."provider_session_id" like 'cs_test_%'),
+	CONSTRAINT "stripe_payment_attempts_checkout_url" CHECK ("stripe_payment_attempts"."checkout_url" is null or "stripe_payment_attempts"."checkout_url" like 'https://checkout.stripe.com/%')
+);

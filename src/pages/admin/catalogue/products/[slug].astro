@@ -1,0 +1,87 @@
+---
+import { Button } from '@astryxdesign/core/Button';
+import { VStack } from '@astryxdesign/core/VStack';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Text } from '@astryxdesign/core/Text';
+import CataloguePage from '../../../../features/admin/catalogue/CataloguePage.astro';
+import ProductPublication from '../../../../features/admin/catalogue/ProductPublication.astro';
+import ProductVariants from '../../../../features/admin/catalogue/ProductVariants.astro';
+import ProductDetails from '../../../../features/admin/catalogue/ProductDetails.astro';
+import {
+  previewImageOptions,
+  readAdminCatalogue,
+  readAdminFoodInformation,
+  readAdminProduct,
+} from '../../../../modules/catalogue/server';
+
+export const prerender = false;
+const slug = Astro.params.slug ?? '';
+const [product, { categories }, food] = await Promise.all([
+  readAdminProduct(slug),
+  readAdminCatalogue(),
+  readAdminFoodInformation(slug),
+]);
+if (!product) Astro.response.status = 404;
+const active = categories
+  .filter(({ archived }) => !archived)
+  .map(({ id, name }) => ({ value: id, label: name }));
+const back = { href: '/admin/catalogue/', label: 'Back to catalogue' };
+---
+
+<CataloguePage title={product?.name ?? 'Product not found'} {back}>
+  {product ? (
+    <>
+      <Text as="p">
+        {product.archived
+          ? 'Archived'
+          : product.published
+            ? 'Published in demo shop'
+            : 'Draft'}
+      </Text>
+      {!product.archived && (
+        <ProductDetails
+          product={{
+            slug: product.slug,
+            name: product.name,
+            description: product.description,
+            categoryId: product.categoryId,
+            hasGallery:
+              Array.isArray(product.images) && product.images.length > 0,
+          }}
+          categories={active}
+          galleries={previewImageOptions}
+        />
+      )}
+      <VStack hAlign="start" gap={2}>
+        <Text as="p">
+          {food?.approvalValid
+            ? 'Food information approved'
+            : 'Food information awaiting verification'}
+        </Text>
+        <Button
+          href={`/admin/catalogue/products/${encodeURIComponent(product.slug)}/food/`}
+          label="View food information"
+          size="lg"
+        />
+      </VStack>
+      {!product.archived && (
+        <Button
+          href={`/admin/catalogue/products/${encodeURIComponent(product.slug)}/images/`}
+          label="Manage product images"
+          size="lg"
+          variant="secondary"
+        />
+      )}
+      <ProductPublication
+        slug={product.slug}
+        published={product.published}
+        archived={product.archived}
+      />
+      {!product.archived && (
+        <ProductVariants slug={product.slug} variants={product.variants} />
+      )}
+    </>
+  ) : (
+    <Banner status="error" title="This product could not be found." />
+  )}
+</CataloguePage>

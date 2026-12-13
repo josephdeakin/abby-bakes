@@ -1,9 +1,13 @@
 ---
+import FoodDetails from '../../features/catalogue/components/FoodDetails.astro';
 import Storefront from '../../layouts/Storefront.astro';
 import ProductCard from '../../features/catalogue/components/ProductCard.astro';
 import BuyForm from '../../features/basket/components/BuyForm';
 import ProductGallery from '../../features/catalogue/components/ProductGallery.astro';
-import { readCatalogue } from '../../modules/catalogue/server';
+import {
+  readCatalogue,
+  readPublishedFoodInformation,
+} from '../../modules/catalogue/server';
 import { ChevronRight } from '@lucide/astro';
 
 export const prerender = false;
@@ -11,12 +15,19 @@ export const prerender = false;
 const { products } = await readCatalogue();
 const product = products.find(({ slug }) => slug === Astro.params.slug);
 if (!product) return Astro.rewrite('/404');
+const food = await readPublishedFoodInformation(product.slug);
 const related = products.filter(({ slug }) => slug !== product.slug);
 ---
-<Storefront title={product.name} description={product.description} image={product.images[0].src}>
+
+<Storefront
+  title={product.name}
+  description={product.description}
+  image={product.images[0].src}
+>
   <div class="shell product-page">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a href="/shop/">Shop</a><ChevronRight size={14} aria-hidden="true" />
+      <a href="/shop/">Shop</a>
+      <ChevronRight size={14} aria-hidden="true" />
       <a href={`/shop/?category=${product.category}`}>{product.categoryName}</a>
     </nav>
     <div class="product-layout">
@@ -26,16 +37,31 @@ const related = products.filter(({ slug }) => slug !== product.slug);
         <p class="product-description">{product.description}</p>
         <BuyForm client:load product={product} />
         <div class="product-details">
-          <details><summary>Ingredients</summary><p>Ingredients for this sample product are awaiting verification.</p></details>
-          <details><summary>Allergens</summary><p>Allergen information for this sample product is awaiting verification.</p></details>
-          <details><summary>Storage</summary><p>Storage instructions for this sample product are awaiting verification.</p></details>
-          <details><summary>Collection &amp; delivery</summary><p>Example fulfilment options and charges are shown at the demo checkout.</p></details>
+          <FoodDetails {food} />
+          <details>
+            <summary>Storage</summary>
+            <p>
+              Storage instructions for this sample product are awaiting
+              verification.
+            </p>
+          </details>
+          <details>
+            <summary>Collection &amp; delivery</summary>
+            <p>
+              Example fulfilment options and charges are shown at the demo
+              checkout.
+            </p>
+          </details>
         </div>
       </div>
     </div>
     <section class="section related" aria-labelledby="related-heading">
       <h2 id="related-heading">More from the counter</h2>
-      <div class="product-grid">{related.map((item) => <ProductCard product={item} />)}</div>
+      <div class="product-grid">
+        {related.map((item) => (
+          <ProductCard product={item} />
+        ))}
+      </div>
     </section>
   </div>
 </Storefront>

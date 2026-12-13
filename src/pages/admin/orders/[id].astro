@@ -1,0 +1,138 @@
+---
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Link } from '@astryxdesign/core/Link';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import OrderActions from '../../../features/admin/orders/OrderActions';
+import Admin from '../../../layouts/Admin.astro';
+import { readAdminOrder } from '../../../modules/orders/server';
+
+export const prerender = false;
+const order = await readAdminOrder(
+  Astro.request.headers,
+  Astro.params.id ?? '',
+);
+if (order === null) return Astro.redirect('/admin/sign-in/');
+if (!order) return Astro.redirect('/admin/orders/?missing=1');
+const { snapshot } = order;
+const money = (pence: number) =>
+  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(
+    pence / 100,
+  );
+const dateTime = (value: Date | string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Europe/London',
+  }).format(new Date(value));
+const statusLabels = {
+  pending: 'Pending',
+  accepted: 'Accepted',
+  ready: 'Ready for collection',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+---
+
+<Admin title={`Order ${order.reference}`} workspace>
+  <VStack as="section" gap={5} width="100%" maxWidth="64rem" hAlign="stretch">
+    <Link href="/admin/orders/">← Back to orders</Link>
+    <Heading level={1} className="admin-page-title">
+      Order {order.reference}
+    </Heading>
+    <Text as="p">
+      Sample order · {statusLabels[order.status as keyof typeof statusLabels]} ·
+      Unpaid
+    </Text>
+    <section class="admin-order-detail-grid" aria-label="Order details">
+      <Card padding={5}>
+        <VStack gap={4} hAlign="stretch">
+          <Heading level={2}>Customer</Heading>
+          <Text as="p">{snapshot.customer.name}</Text>
+          <Link href={`mailto:${snapshot.customer.email}`}>
+            {snapshot.customer.email}
+          </Link>
+          {snapshot.customer.phone && (
+            <Text as="p">{snapshot.customer.phone}</Text>
+          )}
+          {'address' in snapshot.customer && (
+            <Text as="p">
+              {snapshot.customer.address}
+              <br />
+              {snapshot.customer.city}
+              <br />
+              {snapshot.customer.postcode}
+            </Text>
+          )}
+        </VStack>
+      </Card>
+      <Card padding={5}>
+        <VStack gap={4} hAlign="stretch">
+          <Heading level={2}>Fulfilment</Heading>
+          <Text as="p">{snapshot.fulfilment.name}</Text>
+          <Text as="p">
+            {snapshot.fulfilment.businessDate}, {snapshot.fulfilment.localStart}
+            –{snapshot.fulfilment.localEnd} (Europe/London)
+          </Text>
+          {snapshot.fulfilment.outwardCode && (
+            <Text as="p">Postcode area: {snapshot.fulfilment.outwardCode}</Text>
+          )}
+          <Text as="p">Payment status: unpaid</Text>
+        </VStack>
+      </Card>
+    </section>
+    <Card padding={5}>
+      <VStack gap={4} hAlign="stretch">
+        <Heading level={2}>Order items</Heading>
+        <List hasDividers>
+          {snapshot.lines.map((line) => (
+            <ListItem
+              label={`${line.quantity} × ${line.variantName}`}
+              description={line.productName}
+              endContent={money(line.lineTotalPence)}
+            />
+          ))}
+        </List>
+        <Text as="p">Items subtotal: {money(snapshot.itemsSubtotalPence)}</Text>
+        <Text as="p">
+          {snapshot.fulfilment.name}: {money(snapshot.fulfilment.feePence)}
+        </Text>
+        <Heading level={3}>Total {money(snapshot.totalPence)}</Heading>
+      </VStack>
+    </Card>
+    <Card padding={5}>
+      <OrderActions
+        orderId={order.id}
+        status={
+          order.status as
+            'pending' | 'accepted' | 'ready' | 'completed' | 'cancelled'
+        }
+        client:load
+      />
+    </Card>
+    <Card padding={5}>
+      <VStack gap={4} hAlign="stretch">
+        <Heading level={2}>Audit history</Heading>
+        {order.events.length ? (
+          <List hasDividers>
+            {order.events.map((event) => (
+              <ListItem
+                label={
+                  event.kind === 'status'
+                    ? `Status changed: ${statusLabels[event.fromStatus as keyof typeof statusLabels]} → ${statusLabels[event.toStatus as keyof typeof statusLabels]}`
+                    : 'Internal note'
+                }
+                description={event.note ?? `Administrator ${event.actorId}`}
+                endContent={dateTime(event.occurredAt)}
+              />
+            ))}
+          </List>
+        ) : (
+          <Text as="p">No order updates have been recorded.</Text>
+        )}
+      </VStack>
+    </Card>
+  </VStack>
+</Admin>

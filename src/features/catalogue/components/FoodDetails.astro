@@ -1,0 +1,70 @@
+---
+import {
+  regulatedAllergens,
+  type AllergenDeclaration,
+} from '../../../modules/catalogue/shared';
+
+interface Props {
+  food: { ingredients: string; allergens: AllergenDeclaration[] } | null;
+}
+const { food } = Astro.props;
+const intentional =
+  food?.allergens.filter(({ kind }) => kind === 'contains') ?? [];
+const precautionary =
+  food?.allergens.filter(({ kind }) => kind === 'may-contain') ?? [];
+const label = ({ allergen, details }: AllergenDeclaration) =>
+  details
+    ? `${regulatedAllergens[allergen]} (${details})`
+    : regulatedAllergens[allergen];
+---
+
+{!food && (
+  <p class="food-information-note">
+    Ingredient and allergen information is awaiting verification.
+  </p>
+)}
+<details>
+  <summary>Ingredients</summary>
+  <p class="ingredients-declaration">
+    {food?.ingredients ??
+      'Ingredients for this sample product are awaiting verification.'}
+  </p>
+</details>
+<details>
+  <summary>Allergens</summary>
+  {food ? (
+    <>
+      <p>
+        <strong>Contains</strong>{' '}
+        {intentional.length
+          ? intentional.map(label).join('; ')
+          : 'No regulated allergens declared as ingredients.'}
+      </p>
+      <p>
+        <strong>May contain</strong>{' '}
+        {precautionary.length
+          ? precautionary.map(label).join('; ')
+          : 'No precautionary statements recorded.'}
+      </p>
+    </>
+  ) : (
+    <p>
+      Allergen information for this sample product is awaiting verification.
+    </p>
+  )}
+</details>
+
+<style>
+  .food-information-note {
+    overflow-wrap: anywhere;
+    padding: 0.75rem 0;
+  }
+
+  .ingredients-declaration {
+    white-space: pre-line;
+  }
+
+  details p {
+    overflow-wrap: anywhere;
+  }
+</style>

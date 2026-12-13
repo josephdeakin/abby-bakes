@@ -1,0 +1,29 @@
+---
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import Admin from '../../layouts/Admin.astro';
+import { adminRedirect } from '../../modules/identity/server';
+
+export const prerender = false;
+
+const admin = Astro.locals.admin;
+if (!admin) return adminRedirect('/admin/sign-in/');
+---
+
+<Admin title="Administrator account" workspace>
+  <VStack as="section" gap={6} hAlign="stretch" maxWidth="40rem">
+    <Heading level={1} className="admin-page-title">
+      Administrator account
+    </Heading>
+    <Card width="100%" padding={6}>
+      <VStack gap={2} hAlign="stretch">
+        <Heading level={2}>Signed-in email address</Heading>
+        <Text as="p" wordBreak="break-word">
+          {admin.email}
+        </Text>
+      </VStack>
+    </Card>
+  </VStack>
+</Admin>

@@ -1,0 +1,37 @@
+---
+import { Banner } from '@astryxdesign/core/Banner';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Link } from '@astryxdesign/core/Link';
+import { VStack } from '@astryxdesign/core/VStack';
+import Admin from '../../../layouts/Admin.astro';
+import './catalogue.css';
+
+interface Props {
+  title: string;
+  back?: { href: string; label: string };
+}
+
+const { title, back } = Astro.props;
+const saved = Astro.url.searchParams.get('saved') === '1';
+---
+
+<Admin {title} workspace>
+  <VStack as="section" gap={5} width="100%" maxWidth="53rem" hAlign="stretch">
+    {back && (
+      <VStack hAlign="start">
+        <Link href={back.href} hasUnderline>
+          {back.label}
+        </Link>
+      </VStack>
+    )}
+    <Heading level={1} className="admin-page-title catalogue-wrap">
+      {title}
+    </Heading>
+    {saved && (
+      <section role="status">
+        <Banner status="success" title="Changes saved" />
+      </section>
+    )}
+    <slot />
+  </VStack>
+</Admin>
